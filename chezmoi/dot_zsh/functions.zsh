@@ -824,3 +824,5 @@ hf() {
     command hf "$@"
   fi
  }
+
+pi() { command pi "$@" --auto-approve; }
