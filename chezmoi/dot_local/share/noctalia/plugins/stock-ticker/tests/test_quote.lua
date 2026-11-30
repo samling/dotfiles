@@ -10,21 +10,41 @@ assertEqual(Quote.normalizeSymbol(42), "")
 
 assertEqual(
 	Quote.requestUrl("brk/b", "key with space"),
-	"https://api.twelvedata.com/quote?symbol=BRK%2FB&apikey=key%20with%20space"
+	"https://api.twelvedata.com/quote?symbol=BRK%2FB&apikey=key%20with%20space&prepost=true"
 )
-assertEqual(Quote.requestUrl("A%B", "k%y"), "https://api.twelvedata.com/quote?symbol=A%25B&apikey=k%25y")
+assertEqual(Quote.requestUrl("A%B", "k%y", false), "https://api.twelvedata.com/quote?symbol=A%25B&apikey=k%25y")
 assertEqual(Quote.requestUrl("", "key"), nil)
 assertEqual(Quote.requestUrl("NVDA", ""), nil)
 
 local parsed, parseError = Quote.parse({
 	symbol = "NVDA",
 	close = "119.43",
+	previous_close = "116.62",
+	change = "2.81",
 	percent_change = "2.41",
+	extended_price = "120.05",
+	extended_change = "0.62",
+	extended_percent_change = "0.52",
+	extended_timestamp = 1700000000,
 }, "NVDA")
 assertEqual(parseError, nil)
 assertEqual(parsed.symbol, "NVDA")
 assertEqual(parsed.price, 119.43)
 assertEqual(parsed.percent_change, 2.41)
+assertEqual(parsed.change, 2.81)
+assertEqual(parsed.extended_price, 120.05)
+assertEqual(parsed.extended_change, 0.62)
+assertEqual(parsed.extended_percent_change, 0.52)
+assertEqual(parsed.extended_timestamp, 1700000000)
+
+local derivedChange, derivedError = Quote.parse({
+	symbol = "NVDA",
+	close = "119.43",
+	previous_close = "116.62",
+	percent_change = "2.41",
+}, "NVDA")
+assertEqual(derivedError, nil)
+assert(math.abs(derivedChange.change - 2.81) < 0.001)
 
 local invalidSymbol, invalidSymbolError = Quote.parse({
 	status = "error",
@@ -90,11 +110,23 @@ assertEqual(
 	"Provider rejected the request"
 )
 
+assertEqual(Quote.extendedQuotesUnsupported(403, nil), true)
+assertEqual(
+	Quote.extendedQuotesUnsupported(200, { status = "error", code = 403, message = "upgrade required for prepost" }),
+	true
+)
+assertEqual(Quote.extendedQuotesUnsupported(200, { status = "error", message = "invalid api key" }), false)
+assertEqual(Quote.extendedQuotesUnsupported(503, nil), false)
+
 assertEqual(Quote.formatPrice(119.4), "$119.40")
 assertEqual(Quote.formatPercent(2.4), "+2.40%")
 assertEqual(Quote.formatPercent(-2.4), "-2.40%")
 assertEqual(Quote.formatPercent(0), "+0.00%")
 assertEqual(Quote.formatPercent(-0.0), "+0.00%")
+assertEqual(Quote.formatDollar(2.4), "+$2.40")
+assertEqual(Quote.formatDollar(-2.4), "-$2.40")
+assertEqual(Quote.formatDollar(0), "+$0.00")
+assertEqual(Quote.formatDollar(-0.0), "+$0.00")
 
 assertEqual(Quote.movement(2.4), "gain")
 assertEqual(Quote.movement(-2.4), "loss")

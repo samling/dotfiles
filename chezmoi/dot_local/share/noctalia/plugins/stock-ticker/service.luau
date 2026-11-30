@@ -62,6 +62,11 @@ local function publishFailure(message)
 			symbol = snapshot.symbol,
 			price = snapshot.price,
 			percent_change = snapshot.percent_change,
+			change = snapshot.change,
+			extended_price = snapshot.extended_price,
+			extended_change = snapshot.extended_change,
+			extended_percent_change = snapshot.extended_percent_change,
+			extended_timestamp = snapshot.extended_timestamp,
 			refreshed_at = snapshot.refreshed_at,
 			error = message,
 		})
@@ -76,6 +81,7 @@ local function publishFailure(message)
 	noctalia.log("Stock ticker: " .. message)
 end
 
+local requestQuote
 local requestRefresh
 
 local function schedulePendingReplacement()
@@ -89,7 +95,7 @@ local function clearActiveRequest()
 	activeRequestGeneration = nil
 end
 
-local function finishRequest(requestId, requestGeneration, response)
+local function finishRequest(requestId, requestGeneration, includeExtended, response)
 	if requestId ~= activeRequestId then
 		return
 	end
@@ -109,6 +115,10 @@ local function finishRequest(requestId, requestGeneration, response)
 		local requestError = Quote.errorMessage(status, payload)
 		local requestSucceeded = type(response) == "table" and response.ok == true and status >= 200 and status < 300
 		if not requestSucceeded then
+			if includeExtended and Quote.extendedQuotesUnsupported(status, payload) then
+				requestQuote(false)
+				return
+			end
 			publishFailure(requestError or "Network request failed")
 		elseif payload == nil then
 			publishFailure("Invalid JSON response")
@@ -124,6 +134,11 @@ local function finishRequest(requestId, requestGeneration, response)
 					symbol = quote.symbol,
 					price = quote.price,
 					percent_change = quote.percent_change,
+					change = quote.change,
+					extended_price = quote.extended_price,
+					extended_change = quote.extended_change,
+					extended_percent_change = quote.extended_percent_change,
+					extended_timestamp = quote.extended_timestamp,
 					refreshed_at = os.time(),
 				})
 			end
@@ -134,6 +149,38 @@ local function finishRequest(requestId, requestGeneration, response)
 		schedulePendingReplacement()
 	else
 		noctalia.setUpdateInterval(refreshIntervalMs)
+	end
+end
+
+requestQuote = function(includeExtended)
+	local requestGeneration = generation
+	nextRequestId = nextRequestId + 1
+	local requestId = nextRequestId
+	activeRequestId = requestId
+	activeRequestGeneration = requestGeneration
+	local accepted = noctalia.http({
+		url = Quote.requestUrl(symbol, apiKey, includeExtended),
+		headers = { "Accept: application/json" },
+	}, function(response)
+		finishRequest(requestId, requestGeneration, includeExtended, response)
+	end)
+
+	if not accepted then
+		if requestId ~= activeRequestId then
+			return
+		end
+
+		clearActiveRequest()
+		if requestGeneration == generation then
+			publishFailure("Could not queue quote request")
+		end
+		if refreshPending then
+			schedulePendingReplacement()
+		else
+			noctalia.setUpdateInterval(refreshIntervalMs)
+		end
+	else
+		noctalia.setUpdateInterval(REQUEST_WATCHDOG_INTERVAL_MS)
 	end
 end
 
@@ -162,35 +209,7 @@ requestRefresh = function()
 		return
 	end
 
-	local requestGeneration = generation
-	nextRequestId = nextRequestId + 1
-	local requestId = nextRequestId
-	activeRequestId = requestId
-	activeRequestGeneration = requestGeneration
-	local accepted = noctalia.http({
-		url = Quote.requestUrl(symbol, apiKey),
-		headers = { "Accept: application/json" },
-	}, function(response)
-		finishRequest(requestId, requestGeneration, response)
-	end)
-
-	if not accepted then
-		if requestId ~= activeRequestId then
-			return
-		end
-
-		clearActiveRequest()
-		if requestGeneration == generation then
-			publishFailure("Could not queue quote request")
-		end
-		if refreshPending then
-			schedulePendingReplacement()
-		else
-			noctalia.setUpdateInterval(refreshIntervalMs)
-		end
-	else
-		noctalia.setUpdateInterval(REQUEST_WATCHDOG_INTERVAL_MS)
-	end
+	requestQuote(true)
 end
 
 symbol, apiKey, refreshIntervalMs = resolveConfig()

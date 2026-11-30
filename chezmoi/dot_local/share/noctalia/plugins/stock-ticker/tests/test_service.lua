@@ -163,6 +163,8 @@ local validNvda = {
 	value = {
 		symbol = "NVDA",
 		close = "119.43",
+		previous_close = "116.62",
+		change = "2.81",
 		percent_change = "2.41",
 	},
 }
@@ -745,12 +747,47 @@ do
 	assertEqual(service.interval, 86400000)
 
 	local closed = 0
+	local noctalia = service.callbacks.noctalia
+	noctalia.tr = function(key)
+		if key == "menu.refresh" then
+			return "Refresh"
+		end
+		if key == "panel.loading" then
+			return "Loading"
+		end
+		if key == "panel.unavailable" then
+			return "Quote unavailable"
+		end
+		return key
+	end
+	noctalia.formatTime = function()
+		return "12:00"
+	end
+	noctalia.timeFormat = function()
+		return "24h"
+	end
+	local function node(kind)
+		return function()
+			return { kind = kind }
+		end
+	end
 	local environment = setmetatable({
-		noctalia = service.callbacks.noctalia,
+		require = function(module)
+			assertEqual(module, "./lib/quote.luau")
+			return Quote
+		end,
+		noctalia = noctalia,
 		panel = {
+			render = function() end,
 			close = function()
 				closed = closed + 1
 			end,
+		},
+		ui = {
+			column = node("column"),
+			row = node("row"),
+			label = node("label"),
+			button = node("button"),
 		},
 	}, { __index = _G })
 	local chunk, loadError = loadfile("panel.luau", "t", environment)
@@ -817,6 +854,28 @@ do
 		assertNoSecret(service.logs, secret, "logs")
 		assertNoSecret(service.notifications, secret, "notifications")
 	end
+end
+
+do
+	local service = loadService({
+		config = { symbol = "NVDA", api_key = "key" },
+		decodeResults = {
+			denied = { value = { status = "error", code = 403, message = "upgrade required for prepost" } },
+			quote = validNvda,
+		},
+	})
+	assertContains(service.requests[1].request.url, "prepost=true")
+	service:respond(1, { ok = true, status = 403, body = "denied" })
+	assertEqual(#service.requests, 2, "unsupported extended quote must retry without prepost")
+	assertEqual(service.state.quote.status, "loading")
+	assertEqual(service.requests[2].request.url, "https://api.twelvedata.com/quote?symbol=NVDA&apikey=key")
+	service:respond(2, { ok = true, status = 200, body = "quote" })
+	assertEqual(service.state.quote.status, "ready")
+	assertEqual(service.state.quote.symbol, "NVDA")
+	assertEqual(service.state.quote.price, 119.43)
+	assertEqual(service.state.quote.percent_change, 2.41)
+	assertEqual(service.state.quote.change, 2.81)
+	assertEqual(service.interval, 300000)
 end
 
 print("service tests passed")

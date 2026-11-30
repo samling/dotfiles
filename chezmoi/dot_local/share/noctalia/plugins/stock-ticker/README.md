@@ -1,12 +1,13 @@
 # Stock Ticker
 
-Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows the configured symbol, latest price, and daily percentage change. One shared service refreshes quotes for all widget bars at the configured interval, which defaults to five minutes.
+Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows the configured symbol, latest price, and daily percentage change. One shared service refreshes quotes for all widget bars at the configured interval, which defaults to five minutes. Its dropdown shows regular-session and after-hours price, percentage, and dollar changes.
 
 ## Requirements
 
 - Noctalia plugin API 24
 - A free [Twelve Data API key](https://twelvedata.com/register)
 - `xdg-open` for the default right-click action
+- A Pro-or-higher Twelve Data plan for after-hours quotes (optional; free plans fall back to regular-session quotes)
 
 ## Setup
 
@@ -53,9 +54,11 @@ Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows t
 
 The tooltip reports the last successful refresh. After a refresh failure, the widget retains the last successful quote as stale data.
 
+After-hours quotes require a Pro-or-higher Twelve Data plan. If `prepost=true` is rejected, the service retries with a regular quote request and the dropdown hides the after-hours section.
+
 ## Actions
 
-Left-click opens a dropdown with a **Refresh** button. Refresh retries the quote immediately without waiting for the configured interval, including when the initial request failed because the network was not ready. The dropdown closes after selecting Refresh; all ticker widgets share the updated quote. Requests made while a fetch is in progress are coalesced into one follow-up fetch.
+Left-click opens a dropdown with regular-session and after-hours details (price, percentage change, and dollar change when available) plus a **Refresh** button. Refresh retries the quote immediately without waiting for the configured interval, including when the initial request failed because the network was not ready. The dropdown closes after selecting Refresh; all ticker widgets share the updated quote. Requests made while a fetch is in progress are coalesced into one follow-up fetch.
 
 Right-click opens the symbol on Yahoo Finance. All gestures can be remapped per widget; existing left-click overrides take precedence over the dropdown. For example, to refresh directly on left-click and disable right-click:
 
