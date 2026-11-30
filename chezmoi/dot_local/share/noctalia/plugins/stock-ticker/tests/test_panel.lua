@@ -74,6 +74,7 @@ local function loadPanel()
 			column = node("column"),
 			row = node("row"),
 			label = node("label"),
+			separator = node("separator"),
 			button = node("button"),
 		},
 	}, { __index = _G })
@@ -101,18 +102,37 @@ callbacks.onOpen()
 assertEqual(#publications, 0)
 assertEqual(closed, 0)
 assertEqual(rendered.kind, "column")
-assertEqual(rendered.props.gap, 8)
+assertEqual(rendered.props.gap, 6)
 
 assertEqual(rendered.children[1].kind, "label")
 assertEqual(rendered.children[1].props.text, "NVDA")
-assertEqual(findText(rendered, "Regular") ~= nil, true)
-assertEqual(findText(rendered, "$119.43") ~= nil, true)
+assertEqual(rendered.children[1].props.fontSize, 15)
+assertEqual(rendered.children[1].props.fontWeight, "bold")
+
+local regular = findText(rendered, "Regular")
+assertEqual(regular ~= nil, true)
+assertEqual(regular.props.fontSize, 10)
+assertEqual(regular.props.fontWeight, "medium")
+local price = findText(rendered, "$119.43")
+assertEqual(price ~= nil, true)
+assertEqual(price.props.fontSize, 20)
+assertEqual(price.props.fontWeight, "bold")
 assertEqual(findText(rendered, "+2.41%") ~= nil, true)
 assertEqual(findText(rendered, "+$2.81") ~= nil, true)
+
 assertEqual(findText(rendered, "After hours") ~= nil, true)
 assertEqual(findText(rendered, "$120.05") ~= nil, true)
 assertEqual(findText(rendered, "+0.52%") ~= nil, true)
 assertEqual(findText(rendered, "+$0.62") ~= nil, true)
+
+local separator = nil
+for _, child in ipairs(rendered.children) do
+	if child.kind == "separator" then
+		separator = child
+		break
+	end
+end
+assertEqual(separator ~= nil, true)
 assertEqual(findText(rendered, "Last refreshed: 12:00") ~= nil, true)
 
 local button = rendered.children[#rendered.children]
@@ -127,7 +147,7 @@ assertEqual(publications[1].key, "refresh_request")
 assertEqual(publications[1].value, 1)
 assertEqual(closed, 1)
 
--- Without extended data, the after-hours section is omitted.
+-- Without extended data, the after-hours section and separator are omitted.
 state.quote = {
 	status = "ready",
 	symbol = "NVDA",
@@ -139,6 +159,9 @@ rendered = nil
 callbacks.onOpen()
 assertEqual(findText(rendered, "After hours") == nil, true)
 assertEqual(findText(rendered, "+$2.81") ~= nil, true)
+for _, child in ipairs(rendered.children) do
+	assertEqual(child.kind == "separator", false)
+end
 
 -- A quote that has never been fetched still renders a usable Refresh button.
 state.quote = { status = "loading", symbol = "NVDA" }

@@ -7,7 +7,7 @@ Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows t
 - Noctalia plugin API 24
 - A free [Twelve Data API key](https://twelvedata.com/register)
 - `xdg-open` for the default right-click action
-- A Pro-or-higher Twelve Data plan for after-hours quotes (optional; free plans fall back to regular-session quotes)
+- Extended-hours quotes are requested when supported; if a plan rejects them, regular-session quotes are used instead
 
 ## Setup
 
@@ -52,9 +52,9 @@ Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows t
    noctalia msg config-reload
    ```
 
-The tooltip reports the last successful refresh. After a refresh failure, the widget retains the last successful quote as stale data.
+The dropdown uses a bold symbol header, larger price text, muted section labels, and colored movement values. The tooltip reports the last successful refresh. After a refresh failure, the widget retains the last successful quote as stale data.
 
-After-hours quotes require a Pro-or-higher Twelve Data plan. If `prepost=true` is rejected, the service retries with a regular quote request and the dropdown hides the after-hours section.
+Extended-hours quotes are requested with `prepost=true`. If the provider rejects that request, the service retries with a regular quote request and the dropdown hides the after-hours section. Some plans that are not documented as supporting `prepost=true` may still accept it and return extended-hours data.
 
 ## Actions
 
