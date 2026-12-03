@@ -825,4 +825,16 @@ hf() {
   fi
  }
 
-pi() { command pi "$@" --auto-approve; }
+# pi dispatches subcommands on argv[0] only, and those reject --auto-approve
+# (e.g. `pi update --auto-approve` -> Unknown option). Pass them through untouched;
+# put the flag first for everything else so a trailing `--` cannot swallow it.
+pi() {
+  case ${1-} in
+    install|remove|uninstall|update|list|config|auth|mcp)
+      command pi "$@"
+      ;;
+    *)
+      command pi --auto-approve "$@"
+      ;;
+  esac
+}
