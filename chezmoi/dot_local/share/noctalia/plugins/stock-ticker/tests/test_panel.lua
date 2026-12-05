@@ -102,42 +102,30 @@ callbacks.onOpen()
 assertEqual(#publications, 0)
 assertEqual(closed, 0)
 assertEqual(rendered.kind, "column")
-assertEqual(rendered.props.gap, 6)
 
-assertEqual(rendered.children[1].kind, "label")
-assertEqual(rendered.children[1].props.text, "NVDA")
-assertEqual(rendered.children[1].props.fontSize, 15)
-assertEqual(rendered.children[1].props.fontWeight, "bold")
-
-local regular = findText(rendered, "Regular")
-assertEqual(regular ~= nil, true)
-assertEqual(regular.props.fontSize, 10)
-assertEqual(regular.props.fontWeight, "medium")
-local price = findText(rendered, "$119.43")
-assertEqual(price ~= nil, true)
-assertEqual(price.props.fontSize, 20)
+local symbol = assert(findText(rendered, "NVDA"))
+local regular = assert(findText(rendered, "Regular"))
+local price = assert(findText(rendered, "$119.43"))
+local afterHoursPrice = assert(findText(rendered, "$120.05"))
+assert(price.props.fontSize > symbol.props.fontSize)
+assert(price.props.fontSize > afterHoursPrice.props.fontSize)
 assertEqual(price.props.fontWeight, "bold")
-assertEqual(findText(rendered, "+2.41%") ~= nil, true)
-assertEqual(findText(rendered, "+$2.81") ~= nil, true)
+assertEqual(regular.props.color, "on_surface_variant")
+assert(findText(rendered, "+$2.81 (+2.41%)"))
+assert(findText(rendered, "After hours"))
+assert(findText(rendered, "+$0.62 (+0.52%)"))
 
-assertEqual(findText(rendered, "After hours") ~= nil, true)
-assertEqual(findText(rendered, "$120.05") ~= nil, true)
-assertEqual(findText(rendered, "+0.52%") ~= nil, true)
-assertEqual(findText(rendered, "+$0.62") ~= nil, true)
+local afterHours = rendered.children[3]
+assertEqual(rendered.children[2].kind, "separator")
+assertEqual(afterHours.kind, "row")
+assert(findText(afterHours, "After hours"))
+assert(findText(afterHours, "$120.05"))
 
-local separator = nil
-for _, child in ipairs(rendered.children) do
-	if child.kind == "separator" then
-		separator = child
-		break
-	end
-end
-assertEqual(separator ~= nil, true)
-assertEqual(findText(rendered, "Last refreshed: 12:00") ~= nil, true)
-
-local button = rendered.children[#rendered.children]
+local footer = rendered.children[#rendered.children]
+assertEqual(footer.kind, "row")
+assert(findText(footer, "Last refreshed: 12:00"))
+local button = assert(findText(footer, "Refresh"))
 assertEqual(button.kind, "button")
-assertEqual(button.props.text, "Refresh")
 assertEqual(button.props.glyph, "refresh")
 assertEqual(button.props.onClick, "onRefresh")
 
@@ -158,7 +146,7 @@ state.quote = {
 rendered = nil
 callbacks.onOpen()
 assertEqual(findText(rendered, "After hours") == nil, true)
-assertEqual(findText(rendered, "+$2.81") ~= nil, true)
+assert(findText(rendered, "+$2.81 (+2.41%)"))
 for _, child in ipairs(rendered.children) do
 	assertEqual(child.kind == "separator", false)
 end
@@ -168,7 +156,7 @@ state.quote = { status = "loading", symbol = "NVDA" }
 rendered = nil
 callbacks.onOpen()
 assertEqual(findText(rendered, "Loading") ~= nil, true)
-assertEqual(rendered.children[#rendered.children].kind, "button")
+assertEqual(assert(findText(rendered, "Refresh")).kind, "button")
 
 state.quote = {
 	status = "stale",
@@ -181,7 +169,7 @@ state.quote = {
 rendered = nil
 callbacks.onOpen()
 assertEqual(findText(rendered, "Network request failed") ~= nil, true)
-assertEqual(findText(rendered, "+$2.81") ~= nil, true)
+assert(findText(rendered, "+$2.81 (+2.41%)"))
 
 -- Reopening does not fetch until clicked; each click publishes a new value.
 callbacks.onOpen()

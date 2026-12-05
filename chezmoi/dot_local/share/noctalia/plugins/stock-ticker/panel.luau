@@ -3,10 +3,9 @@ local Quote = require("./lib/quote.luau")
 local STATE_QUOTE = "quote"
 local STATE_REFRESH_REQUEST = "refresh_request"
 
-local HEADER_FONT_SIZE = 15
-local PRICE_FONT_SIZE = 20
-local SECTION_FONT_SIZE = 10
-local FOOTER_FONT_SIZE = 9
+local PRICE_FONT_SIZE = 30
+local SECONDARY_PRICE_FONT_SIZE = 15
+local MUTED_COLOR = "on_surface_variant"
 
 local function finiteNumber(value)
 	if type(value) ~= "number" then
@@ -28,52 +27,37 @@ local function movementColor(value)
 	return "on_surface_variant"
 end
 
-local function movementRow(percentChange, dollarChange)
-	local color = movementColor(percentChange)
-	return ui.row({
-		gap = 8,
-		align = "start",
-	}, {
-		ui.label({
-			text = Quote.formatPercent(percentChange),
-			color = color,
-			fontSize = FOOTER_FONT_SIZE + 1,
-		}),
-		ui.label({
-			text = Quote.formatDollar(dollarChange),
-			color = color,
-			fontSize = FOOTER_FONT_SIZE + 1,
-		}),
-	})
-end
-
-local function quoteSection(title, price, percentChange, dollarChange)
-	return ui.column({
-		gap = 1,
-		align = "start",
-	}, {
-		ui.label({
-			text = title,
-			color = "on_surface_variant",
-			fontSize = SECTION_FONT_SIZE,
-			fontWeight = "medium",
-		}),
-		ui.label({
-			text = Quote.formatPrice(price),
-			color = "on_surface",
-			fontSize = PRICE_FONT_SIZE,
-			fontWeight = "bold",
-		}),
-		movementRow(percentChange, dollarChange),
-	})
-end
-
-local function footer(text, color)
+local function movementLabel(percentChange, dollarChange, fontSize, textAlign)
 	return ui.label({
-		text = text,
-		color = color,
-		fontSize = FOOTER_FONT_SIZE,
+		text = Quote.formatDollar(dollarChange) .. " (" .. Quote.formatPercent(percentChange) .. ")",
+		color = movementColor(percentChange),
+		fontSize = fontSize,
+		fontWeight = "medium",
+		textAlign = textAlign,
 	})
+end
+
+local function secondaryLabel(text, color)
+	return ui.label({ text = text, color = color or MUTED_COLOR, fontSize = 11 })
+end
+
+local function splitRow(left, right)
+	return ui.row({ gap = 8, align = "center", justify = "space_between" }, { left, right })
+end
+
+local function afterHoursRow(price, percentChange, dollarChange)
+	return splitRow(
+		secondaryLabel(noctalia.tr("panel.after_hours")),
+		ui.column({ gap = 2 }, {
+			ui.label({
+				text = Quote.formatPrice(price),
+				fontSize = SECONDARY_PRICE_FONT_SIZE,
+				fontWeight = "medium",
+				textAlign = "end",
+			}),
+			movementLabel(percentChange, dollarChange, 11, "end"),
+		})
+	)
 end
 
 local function render()
@@ -90,74 +74,61 @@ local function render()
 		symbol = "Stock Ticker"
 	end
 
-	local fields = {
-		ui.label({
-			text = symbol,
-			fontSize = HEADER_FONT_SIZE,
-			fontWeight = "bold",
-		}),
-	}
-
+	local symbolLabel = ui.label({ text = symbol, fontSize = 16, fontWeight = "bold" })
 	local price = finiteNumber(snapshot.price)
 	local percentChange = finiteNumber(snapshot.percent_change)
 	local dollarChange = finiteNumber(snapshot.change)
+	local fields = {}
 
 	if price ~= nil and percentChange ~= nil and dollarChange ~= nil then
-		table.insert(fields, quoteSection(noctalia.tr("panel.regular"), price, percentChange, dollarChange))
+		fields[1] = ui.column({ gap = 3 }, {
+			splitRow(symbolLabel, secondaryLabel(noctalia.tr("panel.regular"))),
+			ui.label({ text = Quote.formatPrice(price), fontSize = PRICE_FONT_SIZE, fontWeight = "bold" }),
+			movementLabel(percentChange, dollarChange, 13, "start"),
+		})
 
 		local extendedPrice = finiteNumber(snapshot.extended_price)
 		local extendedPercentChange = finiteNumber(snapshot.extended_percent_change)
 		local extendedDollarChange = finiteNumber(snapshot.extended_change)
 		if extendedPrice ~= nil and extendedPercentChange ~= nil and extendedDollarChange ~= nil then
-			table.insert(fields, ui.separator({}))
-			table.insert(
-				fields,
-				quoteSection(
-					noctalia.tr("panel.after_hours"),
-					extendedPrice,
-					extendedPercentChange,
-					extendedDollarChange
-				)
-			)
+			table.insert(fields, ui.separator({ thickness = 1 }))
+			table.insert(fields, afterHoursRow(extendedPrice, extendedPercentChange, extendedDollarChange))
 		end
 	else
-		table.insert(
-			fields,
-			footer(
-				snapshot.status == "loading" and noctalia.tr("panel.loading") or noctalia.tr("panel.unavailable"),
-				"error"
-			)
-		)
-	end
-
-	if finiteNumber(snapshot.refreshed_at) then
-		table.insert(
-			fields,
-			footer(
-				"Last refreshed: " .. noctalia.formatTime(noctalia.timeFormat(), snapshot.refreshed_at),
-				"on_surface_variant"
-			)
+		local loading = snapshot.status == "loading"
+		fields[1] = symbolLabel
+		fields[2] = secondaryLabel(
+			loading and noctalia.tr("panel.loading") or noctalia.tr("panel.unavailable"),
+			loading and MUTED_COLOR or "error"
 		)
 	end
 
 	if type(snapshot.error) == "string" and snapshot.error ~= "" then
-		table.insert(fields, footer(snapshot.error, "error"))
+		table.insert(fields, secondaryLabel(snapshot.error, "error"))
 	end
 
-	table.insert(
-		fields,
-		ui.button({
-			text = noctalia.tr("menu.refresh"),
-			glyph = "refresh",
-			variant = "ghost",
-			contentAlign = "start",
-			onClick = "onRefresh",
-		})
-	)
+	local refresh = ui.button({
+		text = noctalia.tr("menu.refresh"),
+		glyph = "refresh",
+		variant = "ghost",
+		controlSize = "sm",
+		fontSize = 11,
+		onClick = "onRefresh",
+	})
+	local refreshedAt = finiteNumber(snapshot.refreshed_at)
+	if refreshedAt ~= nil then
+		table.insert(
+			fields,
+			splitRow(
+				secondaryLabel("Last refreshed: " .. noctalia.formatTime(noctalia.timeFormat(), refreshedAt)),
+				refresh
+			)
+		)
+	else
+		table.insert(fields, ui.row({ justify = "end" }, { refresh }))
+	end
 
-	panel.render(ui.column({
-		gap = 6,
-	}, fields))
+	panel.render(ui.column({ gap = 8, padding = 8 }, fields))
 end
 
 function onOpen()
