@@ -1,6 +1,16 @@
+local Quote = dofile("lib/quote.luau")
+
 local function assertEqual(actual, expected)
 	assert(actual == expected, string.format("expected %s, got %s", tostring(expected), tostring(actual)))
 end
+
+local translations = {
+	["panel.regular"] = "Regular",
+	["panel.after_hours"] = "After hours",
+	["panel.unavailable"] = "Quote unavailable",
+	["panel.loading"] = "Loading",
+	["menu.refresh"] = "Refresh",
+}
 
 local state = {}
 local publications = {}
@@ -13,12 +23,28 @@ local function node(kind)
 	end
 end
 
+local function findText(tree, text)
+	if tree.props ~= nil and tree.props.text == text then
+		return tree
+	end
+	for _, child in ipairs(tree.children or {}) do
+		local found = findText(child, text)
+		if found ~= nil then
+			return found
+		end
+	end
+	return nil
+end
+
 local function loadPanel()
 	local environment = setmetatable({
+		require = function(module)
+			assertEqual(module, "./lib/quote.luau")
+			return Quote
+		end,
 		noctalia = {
 			tr = function(key)
-				assertEqual(key, "menu.refresh")
-				return "Refresh"
+				return translations[key] or key
 			end,
 			state = {
 				get = function(key)
@@ -29,6 +55,12 @@ local function loadPanel()
 					table.insert(publications, { key = key, value = value })
 				end,
 			},
+			formatTime = function()
+				return "12:00"
+			end,
+			timeFormat = function()
+				return "24h"
+			end,
 		},
 		panel = {
 			render = function(tree)
@@ -40,24 +72,60 @@ local function loadPanel()
 		},
 		ui = {
 			column = node("column"),
+			row = node("row"),
+			label = node("label"),
+			separator = node("separator"),
 			button = node("button"),
 		},
 	}, { __index = _G })
+
 	local chunk, loadError = loadfile("panel.luau", "t", environment)
 	assert(chunk ~= nil, loadError)
 	chunk()
 	return environment
 end
 
+state.quote = {
+	status = "ready",
+	symbol = "NVDA",
+	price = 119.43,
+	percent_change = 2.41,
+	change = 2.81,
+	extended_price = 120.05,
+	extended_change = 0.62,
+	extended_percent_change = 0.52,
+	refreshed_at = 1700000000,
+}
+
 local callbacks = loadPanel()
 callbacks.onOpen()
 assertEqual(#publications, 0)
 assertEqual(closed, 0)
 assertEqual(rendered.kind, "column")
-assertEqual(#rendered.children, 1)
-local button = rendered.children[1]
+
+local symbol = assert(findText(rendered, "NVDA"))
+local regular = assert(findText(rendered, "Regular"))
+local price = assert(findText(rendered, "$119.43"))
+local afterHoursPrice = assert(findText(rendered, "$120.05"))
+assert(price.props.fontSize > symbol.props.fontSize)
+assert(price.props.fontSize > afterHoursPrice.props.fontSize)
+assertEqual(price.props.fontWeight, "bold")
+assertEqual(regular.props.color, "on_surface_variant")
+assert(findText(rendered, "+$2.81 (+2.41%)"))
+assert(findText(rendered, "After hours"))
+assert(findText(rendered, "+$0.62 (+0.52%)"))
+
+local afterHours = rendered.children[3]
+assertEqual(rendered.children[2].kind, "separator")
+assertEqual(afterHours.kind, "row")
+assert(findText(afterHours, "After hours"))
+assert(findText(afterHours, "$120.05"))
+
+local footer = rendered.children[#rendered.children]
+assertEqual(footer.kind, "row")
+assert(findText(footer, "Last refreshed: 12:00"))
+local button = assert(findText(footer, "Refresh"))
 assertEqual(button.kind, "button")
-assertEqual(button.props.text, "Refresh")
 assertEqual(button.props.glyph, "refresh")
 assertEqual(button.props.onClick, "onRefresh")
 
@@ -66,6 +134,42 @@ assertEqual(#publications, 1)
 assertEqual(publications[1].key, "refresh_request")
 assertEqual(publications[1].value, 1)
 assertEqual(closed, 1)
+
+-- Without extended data, the after-hours section and separator are omitted.
+state.quote = {
+	status = "ready",
+	symbol = "NVDA",
+	price = 119.43,
+	percent_change = 2.41,
+	change = 2.81,
+}
+rendered = nil
+callbacks.onOpen()
+assertEqual(findText(rendered, "After hours") == nil, true)
+assert(findText(rendered, "+$2.81 (+2.41%)"))
+for _, child in ipairs(rendered.children) do
+	assertEqual(child.kind == "separator", false)
+end
+
+-- A quote that has never been fetched still renders a usable Refresh button.
+state.quote = { status = "loading", symbol = "NVDA" }
+rendered = nil
+callbacks.onOpen()
+assertEqual(findText(rendered, "Loading") ~= nil, true)
+assertEqual(assert(findText(rendered, "Refresh")).kind, "button")
+
+state.quote = {
+	status = "stale",
+	symbol = "NVDA",
+	price = 119.43,
+	percent_change = 2.41,
+	change = 2.81,
+	error = "Network request failed",
+}
+rendered = nil
+callbacks.onOpen()
+assertEqual(findText(rendered, "Network request failed") ~= nil, true)
+assert(findText(rendered, "+$2.81 (+2.41%)"))
 
 -- Reopening does not fetch until clicked; each click publishes a new value.
 callbacks.onOpen()

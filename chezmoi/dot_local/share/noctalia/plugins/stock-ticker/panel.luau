@@ -1,15 +1,138 @@
+local Quote = require("./lib/quote.luau")
+
+local STATE_QUOTE = "quote"
 local STATE_REFRESH_REQUEST = "refresh_request"
 
+local PRICE_FONT_SIZE = 30
+local SECONDARY_PRICE_FONT_SIZE = 15
+local MUTED_COLOR = "on_surface_variant"
+
+local function finiteNumber(value)
+	if type(value) ~= "number" then
+		return nil
+	end
+	if value ~= value or value == math.huge or value == -math.huge then
+		return nil
+	end
+	return value
+end
+
+local function movementColor(value)
+	if value > 0 then
+		return "#4CAF50"
+	elseif value < 0 then
+		return "error"
+	end
+
+	return "on_surface_variant"
+end
+
+local function movementLabel(percentChange, dollarChange, fontSize, textAlign)
+	return ui.label({
+		text = Quote.formatDollar(dollarChange) .. " (" .. Quote.formatPercent(percentChange) .. ")",
+		color = movementColor(percentChange),
+		fontSize = fontSize,
+		fontWeight = "medium",
+		textAlign = textAlign,
+	})
+end
+
+local function secondaryLabel(text, color)
+	return ui.label({ text = text, color = color or MUTED_COLOR, fontSize = 11 })
+end
+
+local function splitRow(left, right)
+	return ui.row({ gap = 8, align = "center", justify = "space_between" }, { left, right })
+end
+
+local function afterHoursRow(price, percentChange, dollarChange)
+	return splitRow(
+		secondaryLabel(noctalia.tr("panel.after_hours")),
+		ui.column({ gap = 2 }, {
+			ui.label({
+				text = Quote.formatPrice(price),
+				fontSize = SECONDARY_PRICE_FONT_SIZE,
+				fontWeight = "medium",
+				textAlign = "end",
+			}),
+			movementLabel(percentChange, dollarChange, 11, "end"),
+		})
+	)
+end
+
+local function render()
+	local snapshot = noctalia.state.get(STATE_QUOTE)
+	if type(snapshot) ~= "table" or next(snapshot) == nil then
+		snapshot = {
+			status = "loading",
+			symbol = "Stock Ticker",
+		}
+	end
+
+	local symbol = Quote.normalizeSymbol(snapshot.symbol)
+	if symbol == "" then
+		symbol = "Stock Ticker"
+	end
+
+	local symbolLabel = ui.label({ text = symbol, fontSize = 16, fontWeight = "bold" })
+	local price = finiteNumber(snapshot.price)
+	local percentChange = finiteNumber(snapshot.percent_change)
+	local dollarChange = finiteNumber(snapshot.change)
+	local fields = {}
+
+	if price ~= nil and percentChange ~= nil and dollarChange ~= nil then
+		fields[1] = ui.column({ gap = 3 }, {
+			splitRow(symbolLabel, secondaryLabel(noctalia.tr("panel.regular"))),
+			ui.label({ text = Quote.formatPrice(price), fontSize = PRICE_FONT_SIZE, fontWeight = "bold" }),
+			movementLabel(percentChange, dollarChange, 13, "start"),
+		})
+
+		local extendedPrice = finiteNumber(snapshot.extended_price)
+		local extendedPercentChange = finiteNumber(snapshot.extended_percent_change)
+		local extendedDollarChange = finiteNumber(snapshot.extended_change)
+		if extendedPrice ~= nil and extendedPercentChange ~= nil and extendedDollarChange ~= nil then
+			table.insert(fields, ui.separator({ thickness = 1 }))
+			table.insert(fields, afterHoursRow(extendedPrice, extendedPercentChange, extendedDollarChange))
+		end
+	else
+		local loading = snapshot.status == "loading"
+		fields[1] = symbolLabel
+		fields[2] = secondaryLabel(
+			loading and noctalia.tr("panel.loading") or noctalia.tr("panel.unavailable"),
+			loading and MUTED_COLOR or "error"
+		)
+	end
+
+	if type(snapshot.error) == "string" and snapshot.error ~= "" then
+		table.insert(fields, secondaryLabel(snapshot.error, "error"))
+	end
+
+	local refresh = ui.button({
+		text = noctalia.tr("menu.refresh"),
+		glyph = "refresh",
+		variant = "ghost",
+		controlSize = "sm",
+		fontSize = 11,
+		onClick = "onRefresh",
+	})
+	local refreshedAt = finiteNumber(snapshot.refreshed_at)
+	if refreshedAt ~= nil then
+		table.insert(
+			fields,
+			splitRow(
+				secondaryLabel("Last refreshed: " .. noctalia.formatTime(noctalia.timeFormat(), refreshedAt)),
+				refresh
+			)
+		)
+	else
+		table.insert(fields, ui.row({ justify = "end" }, { refresh }))
+	end
+
+	panel.render(ui.column({ gap = 8, padding = 8 }, fields))
+end
+
 function onOpen()
-	panel.render(ui.column({}, {
-		ui.button({
-			text = noctalia.tr("menu.refresh"),
-			glyph = "refresh",
-			variant = "ghost",
-			contentAlign = "start",
-			onClick = "onRefresh",
-		}),
-	}))
+	render()
 end
 
 function onRefresh()
@@ -18,3 +141,5 @@ function onRefresh()
 	noctalia.state.set(STATE_REFRESH_REQUEST, request + 1)
 	panel.close()
 end
+
+onOpen()

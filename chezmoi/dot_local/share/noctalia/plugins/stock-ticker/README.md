@@ -1,12 +1,13 @@
 # Stock Ticker
 
-Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows the configured symbol, latest price, and daily percentage change. One shared service refreshes quotes for all widget bars at the configured interval, which defaults to five minutes.
+Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows the configured symbol, latest price, and daily percentage change. One shared service refreshes quotes for all widget bars at the configured interval, which defaults to five minutes. Its dropdown shows regular-session and after-hours price, percentage, and dollar changes.
 
 ## Requirements
 
 - Noctalia plugin API 24
 - A free [Twelve Data API key](https://twelvedata.com/register)
 - `xdg-open` for the default right-click action
+- Extended-hours quotes are requested when supported; if a plan rejects them, regular-session quotes are used instead
 
 ## Setup
 
@@ -51,11 +52,13 @@ Stock Ticker is a Noctalia bar widget for one US-listed stock or ETF. It shows t
    noctalia msg config-reload
    ```
 
-The tooltip reports the last successful refresh. After a refresh failure, the widget retains the last successful quote as stale data.
+The dropdown puts the regular-session price and change first, with after-hours quotes in a smaller row below. The footer shows the last successful refresh beside the Refresh button. After a refresh failure, the widget retains the last successful quote as stale data.
+
+Extended-hours quotes are requested with `prepost=true`. If the provider rejects that request, the service retries with a regular quote request and the dropdown hides the after-hours section. Some plans that are not documented as supporting `prepost=true` may still accept it and return extended-hours data.
 
 ## Actions
 
-Left-click opens a dropdown with a **Refresh** button. Refresh retries the quote immediately without waiting for the configured interval, including when the initial request failed because the network was not ready. The dropdown closes after selecting Refresh; all ticker widgets share the updated quote. Requests made while a fetch is in progress are coalesced into one follow-up fetch.
+Left-click opens a dropdown with regular-session and after-hours details (price, percentage change, and dollar change when available) plus a **Refresh** button. Refresh retries the quote immediately without waiting for the configured interval, including when the initial request failed because the network was not ready. The dropdown closes after selecting Refresh; all ticker widgets share the updated quote. Requests made while a fetch is in progress are coalesced into one follow-up fetch.
 
 Right-click opens the symbol on Yahoo Finance. All gestures can be remapped per widget; existing left-click overrides take precedence over the dropdown. For example, to refresh directly on left-click and disable right-click:
 
@@ -78,4 +81,4 @@ lua tests/test_widget.lua
 lua tests/test_panel.lua
 ```
 
-After editing `plugin.toml`, reload the manifest with `noctalia msg config-reload`.
+After applying changes to the installed plugin files, disable and re-enable Stock Ticker to reload its code, manifest, and translations. A configuration reload alone may leave the old panel loaded.
