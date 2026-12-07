@@ -6,7 +6,7 @@ REGULAR_COLOR='\033[1;38;2;243;139;168m'    # Red - regular models
 BOLD_1M_COLOR='\033[0;38;2;30;30;46;48;2;249;226;175m'  # Dark on yellow bg - 1M models
 # UI element colors
 DIR_COLOR='\033[0;38;2;137;180;250m'        # Blue - directory
-COST_COLOR='\033[0;38;2;203;166;247m'       # Mauve - cost
+HOST_COLOR='\033[0;38;2;148;226;213m'       # Teal - hostname
 # Context usage gradient (Catppuccin Mocha)
 CTX_GREEN='\033[0;38;2;166;227;161m'        # Green - low usage (0-50%)
 CTX_YELLOW='\033[0;38;2;249;226;175m'       # Yellow - moderate (50-75%)
@@ -29,7 +29,6 @@ if [[ "$component_count" -gt 4 ]]; then
     last3=$(echo "$CURRENT_DIR" | rev | cut -d'/' -f1-3 | rev)
     CURRENT_DIR="$first/.../$last3"
 fi
-COST=$(echo "$input" | jq -r '.cost.total_cost_usd')
 
 # Extract context window info using current_usage (actual context state)
 CTX_SIZE=$(echo "$input" | jq -r '.context_window.context_window_size // 200000')
@@ -63,14 +62,19 @@ else
 fi
 
 # Build base output
-OUTPUT="${RESET}[${MODEL_COLOR}${MODEL_DISPLAY}${RESET}] in ${DIR_COLOR}${CURRENT_DIR}${RESET}"
+HOST=$(hostname -s)
+OUTPUT="${RESET}[${MODEL_COLOR}${MODEL_DISPLAY}${RESET}] on ${HOST_COLOR}${HOST}${RESET} in ${DIR_COLOR}${CURRENT_DIR}${RESET}"
 
-# Append cost and context: "for $X.XX at YY% context"
-if [[ -n "$COST" && "$COST" != "null" && $(echo "$COST > 0" | bc) -eq 1 ]]; then
-    COST_FORMATTED=$(printf "%.2f" "$COST")
-    OUTPUT="${OUTPUT} for \$${COST_COLOR}${COST_FORMATTED}${RESET} at ${CTX_COLOR}${CTX_PCT}%${RESET} context"
-else
-    OUTPUT="${OUTPUT} at ${CTX_COLOR}${CTX_PCT}%${RESET} context"
-fi
+# Format token counts compactly (e.g. 45.2k, 1M)
+fmt_tokens() {
+    awk -v n="$1" 'BEGIN {
+        if (n >= 1000000) { v = sprintf("%.1f", n / 1000000); sub(/\.0$/, "", v); print v "M" }
+        else if (n >= 1000) { v = sprintf("%.1f", n / 1000); sub(/\.0$/, "", v); print v "k" }
+        else print n
+    }'
+}
+
+# Append context: "at used/total (YY%) context"
+OUTPUT="${OUTPUT} at ${CTX_COLOR}$(fmt_tokens "$CTX_USED")/$(fmt_tokens "$CTX_SIZE") (${CTX_PCT}%)${RESET} context"
 
 echo -e "$OUTPUT"
