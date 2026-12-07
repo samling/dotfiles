@@ -18,6 +18,4 @@ class CloudModule(decman.Module):
 
     @aur.packages
     def aurpkgs(self) -> set[str]:
-        return {
-            "google-cloud-cli",
-        }
+        return set()

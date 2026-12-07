@@ -26,6 +26,7 @@ class DevModule(decman.Module):
             "make",
             "meld",
             "neovim",
+            "npm",
             "nvm",
             "patchelf",
             "pyenv",
