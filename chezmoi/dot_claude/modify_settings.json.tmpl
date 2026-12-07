@@ -5,6 +5,7 @@ cat | jq --arg home "$HOME" '
     "padding": 0,
     "type": "command"
   }
+{{- if ne (get . "profile" | default "desktop") "cli" }}
   | .sandbox.seccomp.bpfPath   = "/usr/lib/claude-code-seccomp/unix-block.bpf"
   | .sandbox.seccomp.applyPath = "/usr/lib/claude-code-seccomp/apply-seccomp"
   | .sandbox.enabled = true
@@ -94,4 +95,5 @@ cat | jq --arg home "$HOME" '
       ]
     }
   | .hooks //= {}
+{{- end }}
 '
