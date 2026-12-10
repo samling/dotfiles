@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Play two or more clips side by side in one mpv window, looped and muted.
+# Usage: abplay [-v] [clip ...]   (no clips given: asks for them; -v stacks vertically)
+set -euo pipefail
+
+stack=hstack dim=height
+if [[ "${1:-}" == "-v" ]]; then stack=vstack dim=width; shift; fi
+
+command -v mpv >/dev/null || { echo "mpv isn't installed on this machine." >&2; exit 1; }
+
+# Strip pasted quotes and expand a leading ~.
+clean() {
+  local f="$1"
+  f="${f#"${f%%[![:space:]]*}"}"; f="${f%"${f##*[![:space:]]}"}"
+  f="${f#[\"\']}"; f="${f%[\"\']}"
+  [[ "$f" == "~"* ]] && f="$HOME${f:1}"
+  printf '%s' "$f"
+}
+
+clips=()
+if (( $# )); then
+  for f in "$@"; do
+    [[ -f "$f" ]] || { echo "Not a file: $f" >&2; exit 1; }
+    clips+=("$f")
+  done
+else
+  while :; do
+    read -r -p "How many clips? " n
+    [[ "$n" =~ ^[0-9]+$ ]] && (( n >= 2 )) && break
+    echo "Give me a number, 2 or more."
+  done
+  for (( i = 1; i <= n; i++ )); do
+    while :; do
+      read -e -r -p "Clip $i: " f
+      f="$(clean "$f")"
+      [[ -f "$f" ]] && break
+      echo "Can't find '$f' - try again (Tab completes filenames)."
+    done
+    clips+=("$f")
+  done
+fi
+
+(( ${#clips[@]} >= 2 )) || { echo "Need at least two clips." >&2; exit 1; }
+
+# The size every clip has to share along the stacking edge, taken from the first clip.
+size_of() {
+  ffprobe -v error -select_streams v:0 -show_entries "stream=$dim" -of csv=p=0 "$1" 2>/dev/null | head -n1 || true
+}
+target=""
+command -v ffprobe >/dev/null && target="$(size_of "${clips[0]}")"
+
+graph="" pads="" extra=()
+for i in "${!clips[@]}"; do
+  n=$(( i + 1 ))
+  (( i > 0 )) && extra+=("--external-file=${clips[$i]}")
+  if [[ -n "$target" ]] && (( i > 0 )) && [[ "$(size_of "${clips[$i]}")" != "$target" ]]; then
+    if [[ $dim == height ]]; then scale="scale=-2:$target"; else scale="scale=$target:-2"; fi
+    graph+="[vid$n]$scale[s$n];"
+    pads+="[s$n]"
+  else
+    pads+="[vid$n]"
+  fi
+done
+graph+="${pads}${stack}=inputs=${#clips[@]}[vo]"
+
+exec mpv "${clips[0]}" "${extra[@]}" --lavfi-complex="$graph" --loop-file=inf --no-audio
