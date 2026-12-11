@@ -9,6 +9,7 @@ local translations = {
 	["panel.after_hours"] = "After hours",
 	["panel.unavailable"] = "Quote unavailable",
 	["panel.loading"] = "Loading",
+	["panel.previous_close"] = "Prev close",
 	["menu.refresh"] = "Refresh",
 }
 
@@ -76,6 +77,7 @@ local function loadPanel()
 			label = node("label"),
 			separator = node("separator"),
 			button = node("button"),
+			graph = node("graph"),
 		},
 	}, { __index = _G })
 
@@ -185,5 +187,65 @@ assertEqual(#publications, 2)
 callbacks.onRefresh()
 assertEqual(publications[3].value, 3)
 assertEqual(closed, 3)
+
+-- The intraday chart sits under the regular-session block when a matching series exists.
+local function findKind(tree, kind)
+	if tree.kind == kind then
+		return tree
+	end
+	for _, child in ipairs(tree.children or {}) do
+		local found = findKind(child, kind)
+		if found ~= nil then
+			return found
+		end
+	end
+	return nil
+end
+
+state.quote = {
+	status = "ready",
+	symbol = "NVDA",
+	price = 119.43,
+	percent_change = -2.41,
+	change = -2.81,
+	extended_price = 120.05,
+	extended_change = 0.62,
+	extended_percent_change = 0.52,
+}
+state.series = {
+	symbol = "NVDA",
+	closes = { 122.24, 121, 119.43 },
+	start_time = "9:30",
+	end_time = "9:40",
+	timezone = "ET",
+}
+rendered = nil
+callbacks.onOpen()
+local graph = assert(findKind(rendered, "graph"))
+assert(findKind(rendered.children[2], "graph") == graph, "chart must follow the regular-session block")
+assertEqual(rendered.children[3].kind, "separator")
+assert(findText(rendered.children[2], "9:30"))
+assert(findText(rendered.children[2], "9:40 ET"))
+assert(findText(rendered.children[2], "Prev close $122.24"))
+assert(findText(rendered.children[2], "$122.24"))
+assert(findText(rendered.children[2], "$119.43"))
+assertEqual(#graph.props.values, 3)
+assertEqual(#graph.props.values2, 3)
+assertEqual(graph.props.color, "error")
+assert(graph.props.height > 0)
+for index, value in ipairs(graph.props.values) do
+	assert(value >= 0 and value <= 1)
+	assertEqual(graph.props.values2[index], graph.props.values2[1])
+end
+
+state.series = { symbol = "AMD", closes = { 1, 2 } }
+rendered = nil
+callbacks.onOpen()
+assertEqual(findKind(rendered, "graph"), nil)
+
+state.series = { symbol = "NVDA", closes = {} }
+rendered = nil
+callbacks.onOpen()
+assertEqual(findKind(rendered, "graph"), nil)
 
 print("panel tests passed")

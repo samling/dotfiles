@@ -2,6 +2,11 @@ local Quote = require("./lib/quote.luau")
 
 local STATE_QUOTE = "quote"
 local STATE_REFRESH_REQUEST = "refresh_request"
+local STATE_SERIES = "series"
+local CHART_HEIGHT = 72
+local CHART_FILL_OPACITY = 0.25
+local REFERENCE_LINE_COLOR = "on_surface_variant/0.5"
+local AXIS_FONT_SIZE = 9
 
 local PRICE_FONT_SIZE = 30
 local SECONDARY_PRICE_FONT_SIZE = 15
@@ -41,6 +46,10 @@ local function secondaryLabel(text, color)
 	return ui.label({ text = text, color = color or MUTED_COLOR, fontSize = 11 })
 end
 
+local function axisLabel(text)
+	return ui.label({ text = text, color = MUTED_COLOR, fontSize = AXIS_FONT_SIZE })
+end
+
 local function splitRow(left, right)
 	return ui.row({ gap = 8, align = "center", justify = "space_between" }, { left, right })
 end
@@ -58,6 +67,50 @@ local function afterHoursRow(price, percentChange, dollarChange)
 			movementLabel(percentChange, dollarChange, 11, "end"),
 		})
 	)
+end
+
+local function intradayChart(symbol, price, percentChange, dollarChange)
+	local series = noctalia.state.get(STATE_SERIES)
+	if type(series) ~= "table" or Quote.normalizeSymbol(series.symbol) ~= symbol then
+		return nil
+	end
+
+	local previousClose = price - dollarChange
+	local chart = Quote.chartValues(series.closes, previousClose)
+	if chart == nil then
+		return nil
+	end
+
+	local graph = ui.graph({
+		values = chart.values,
+		values2 = chart.reference,
+		color = movementColor(percentChange),
+		color2 = REFERENCE_LINE_COLOR,
+		lineWidth = 2,
+		fillOpacity = CHART_FILL_OPACITY,
+		height = CHART_HEIGHT,
+	})
+
+	local endTime = series.end_time or ""
+	if series.timezone ~= nil and endTime ~= "" then
+		endTime = endTime .. " " .. series.timezone
+	end
+	local timeAxis = ui.row({ gap = 4, align = "center", justify = "space_between" }, {
+		axisLabel(series.start_time or ""),
+		axisLabel(noctalia.tr("panel.previous_close") .. " " .. Quote.formatPrice(previousClose)),
+		axisLabel(endTime),
+	})
+
+	-- The top and bottom labels line up with the padded edges of the plotted range.
+	local priceAxis = ui.column({ height = CHART_HEIGHT, justify = "space_between" }, {
+		axisLabel(Quote.formatPrice(chart.high)),
+		axisLabel(Quote.formatPrice(chart.low)),
+	})
+
+	return ui.row({ gap = 6, align = "start" }, {
+		ui.column({ gap = 2, flexGrow = 1 }, { graph, timeAxis }),
+		priceAxis,
+	})
 end
 
 local function render()
@@ -86,6 +139,11 @@ local function render()
 			ui.label({ text = Quote.formatPrice(price), fontSize = PRICE_FONT_SIZE, fontWeight = "bold" }),
 			movementLabel(percentChange, dollarChange, 13, "start"),
 		})
+
+		local chart = intradayChart(symbol, price, percentChange, dollarChange)
+		if chart ~= nil then
+			table.insert(fields, chart)
+		end
 
 		local extendedPrice = finiteNumber(snapshot.extended_price)
 		local extendedPercentChange = finiteNumber(snapshot.extended_percent_change)

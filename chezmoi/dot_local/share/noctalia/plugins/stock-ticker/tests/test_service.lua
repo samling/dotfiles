@@ -39,6 +39,8 @@ local function loadService(options)
 		runAccepted = options.runAccepted ~= false,
 		now = options.now or 1700000000,
 		requests = {},
+		seriesRequests = {},
+		seriesAccepted = options.seriesAccepted ~= false,
 		states = {},
 		state = {},
 		watchers = {},
@@ -62,10 +64,12 @@ local function loadService(options)
 			return command == "xdg-open" and context.openerAvailable
 		end,
 		http = function(request, callback)
-			table.insert(context.requests, {
-				request = copy(request),
-				callback = callback,
-			})
+			local entry = { request = copy(request), callback = callback }
+			if string.find(request.url or "", "/time_series", 1, true) ~= nil then
+				table.insert(context.seriesRequests, entry)
+				return context.seriesAccepted
+			end
+			table.insert(context.requests, entry)
 			if context.onHttp ~= nil then
 				local onHttp = context.onHttp
 				context.onHttp = nil
@@ -876,6 +880,121 @@ do
 	assertEqual(service.state.quote.percent_change, 2.41)
 	assertEqual(service.state.quote.change, 2.81)
 	assertEqual(service.interval, 300000)
+end
+
+local function quoteWithMarket(open)
+	local result = copy(validNvda)
+	result.value.is_market_open = open
+	return result
+end
+
+local nvdaSeries = {
+	value = {
+		meta = { symbol = "NVDA" },
+		values = {
+			{ datetime = "2026-12-09 09:35:00", close = "118.10" },
+			{ datetime = "2026-12-09 09:30:00", close = "117.00" },
+		},
+		status = "ok",
+	},
+}
+
+-- Intraday series is fetched after each quote while the market is open, plus once after the close.
+do
+	local service = loadService({
+		config = { symbol = "NVDA", api_key = "key" },
+		decodeResults = { open = quoteWithMarket(true), closed = quoteWithMarket(false), series = nvdaSeries },
+	})
+	service:respond(1, { ok = true, status = 200, body = "open" })
+	assertEqual(#service.seriesRequests, 1)
+	assertEqual(
+		service.seriesRequests[1].request.url,
+		"https://api.twelvedata.com/time_series?symbol=NVDA&interval=5min&outputsize=78&apikey=key"
+	)
+	service.seriesRequests[1].callback({ ok = true, status = 200, body = "series" })
+	assertEqual(service.state.series.symbol, "NVDA")
+	assertEqual(#service.state.series.closes, 2)
+	assertEqual(service.state.series.closes[1], 117)
+
+	service:tick()
+	service:respond(2, { ok = true, status = 200, body = "open" })
+	assertEqual(#service.seriesRequests, 2)
+	service.seriesRequests[2].callback({ ok = true, status = 200, body = "series" })
+
+	service:tick()
+	service:respond(3, { ok = true, status = 200, body = "closed" })
+	assertEqual(#service.seriesRequests, 3, "first refresh after the close fetches the final bars")
+	service.seriesRequests[3].callback({ ok = true, status = 200, body = "series" })
+
+	service:tick()
+	service:respond(4, { ok = true, status = 200, body = "closed" })
+	assertEqual(#service.seriesRequests, 3, "closed market must not keep fetching the series")
+end
+
+-- Overlapping series requests are coalesced; failures keep the last series.
+do
+	local service = loadService({
+		config = { symbol = "NVDA", api_key = "key" },
+		decodeResults = { open = quoteWithMarket(true), series = nvdaSeries },
+	})
+	service:respond(1, { ok = true, status = 200, body = "open" })
+	service.seriesRequests[1].callback({ ok = true, status = 200, body = "series" })
+	service:tick()
+	service:respond(2, { ok = true, status = 200, body = "open" })
+	service:tick()
+	service:respond(3, { ok = true, status = 200, body = "open" })
+	assertEqual(#service.seriesRequests, 2, "a pending series request must not be duplicated")
+	service.seriesRequests[2].callback({ ok = false, status = 0 })
+	assertEqual(#service.state.series.closes, 2)
+	assertContains(service.logs[#service.logs], "intraday series failed")
+end
+
+-- A plan that rejects the series stops further series requests until the key changes.
+do
+	local service = loadService({
+		config = { symbol = "NVDA", api_key = "key" },
+		decodeResults = {
+			open = quoteWithMarket(true),
+			denied = { value = { status = "error", code = 403, message = "upgrade required" } },
+		},
+	})
+	service:respond(1, { ok = true, status = 200, body = "open" })
+	service.seriesRequests[1].callback({ ok = false, status = 403, body = "denied" })
+	assertEqual(service.state.series, nil)
+	service:tick()
+	service:respond(2, { ok = true, status = 200, body = "open" })
+	assertEqual(#service.seriesRequests, 1)
+
+	service.config.api_key = "upgraded"
+	service.callbacks.onConfigChanged()
+	service:respond(3, { ok = true, status = 200, body = "open" })
+	assertEqual(#service.seriesRequests, 2)
+	assertContains(service.seriesRequests[2].request.url, "apikey=upgraded")
+end
+
+-- Changing the symbol clears the old series and ignores its late response.
+do
+	local service = loadService({
+		config = { symbol = "NVDA", api_key = "key" },
+		decodeResults = { open = quoteWithMarket(true), series = nvdaSeries, amd = validAmd },
+	})
+	service:respond(1, { ok = true, status = 200, body = "open" })
+	service.seriesRequests[1].callback({ ok = true, status = 200, body = "series" })
+	service:tick()
+	service:respond(2, { ok = true, status = 200, body = "open" })
+	local lateSeries = service.seriesRequests[2]
+
+	service.config.symbol = "AMD"
+	service.callbacks.onConfigChanged()
+	assertEqual(service.state.series.symbol, "AMD")
+	assertEqual(#service.state.series.closes, 0)
+	lateSeries.callback({ ok = true, status = 200, body = "series" })
+	assertEqual(service.state.series.symbol, "AMD")
+	assertEqual(#service.state.series.closes, 0)
+
+	service:respond(3, { ok = true, status = 200, body = "amd" })
+	assertEqual(#service.seriesRequests, 3)
+	assertContains(service.seriesRequests[3].request.url, "symbol=AMD")
 end
 
 print("service tests passed")

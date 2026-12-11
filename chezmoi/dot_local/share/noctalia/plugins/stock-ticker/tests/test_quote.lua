@@ -134,4 +134,65 @@ assertEqual(Quote.movement(0), "neutral")
 
 assertEqual(Quote.yahooUrl("brk/b"), "https://finance.yahoo.com/quote/BRK%2FB")
 
+assertEqual(
+	Quote.seriesUrl(" nvda ", " key "),
+	"https://api.twelvedata.com/time_series?symbol=NVDA&interval=5min&outputsize=78&apikey=key"
+)
+assertEqual(Quote.seriesUrl("", "key"), nil)
+assertEqual(
+	Quote.parse({ symbol = "NVDA", close = "1", percent_change = "0", is_market_open = true }).is_market_open,
+	true
+)
+
+-- Only the newest day's bars are kept, oldest first, regardless of response order.
+local series = assert(Quote.parseSeries({
+	meta = { symbol = "NVDA" },
+	values = {
+		{ datetime = "2026-12-09 09:40:00", close = "102.5" },
+		{ datetime = "2026-12-09 09:30:00", close = "101" },
+		{ datetime = "2026-12-09 09:35:00", close = "bad" },
+		{ datetime = "2026-12-08 15:55:00", close = "99" },
+	},
+	status = "ok",
+}, "nvda"))
+assertEqual(series.symbol, "NVDA")
+assertEqual(series.date, "2026-12-09")
+assertEqual(#series.closes, 2)
+assertEqual(series.closes[1], 101)
+assertEqual(series.closes[2], 102.5)
+assertEqual(
+	select(2, Quote.parseSeries({ meta = { symbol = "AMD" }, values = {} }, "NVDA")),
+	"Series response did not match NVDA"
+)
+assertEqual(select(2, Quote.parseSeries({ meta = { symbol = "NVDA" }, values = {} }, "NVDA")), "Empty series response")
+assertEqual(
+	select(2, Quote.parseSeries({ status = "error", message = "Invalid API key" }, "NVDA")),
+	"Authentication failed"
+)
+
+assertEqual(series.start_time, "9:30")
+assertEqual(series.end_time, "9:40")
+assertEqual(series.timezone, nil)
+local eastern = assert(Quote.parseSeries({
+	meta = { symbol = "NVDA", exchange_timezone = "America/New_York" },
+	values = { { datetime = "2026-12-09 15:55:00", close = "1" } },
+}, "NVDA"))
+assertEqual(eastern.timezone, "ET")
+assertEqual(eastern.end_time, "15:55")
+
+local chart = Quote.chartValues({ 100, 110, 105 }, 95)
+assertEqual(#chart.values, 3)
+assertEqual(#chart.reference, 3)
+assertEqual(chart.low, 95)
+assertEqual(chart.high, 110)
+assert(math.abs(chart.reference[1] - 0.08) < 1e-9)
+assert(math.abs(chart.values[2] - 0.92) < 1e-9)
+for _, value in ipairs(chart.values) do
+	assert(value >= 0 and value <= 1)
+end
+local flat = Quote.chartValues({ 50 }, 50)
+assertEqual(#flat.values, 2)
+assertEqual(flat.values[1], 0.5)
+assertEqual(Quote.chartValues({}, 50), nil)
+
 print("quote tests passed")

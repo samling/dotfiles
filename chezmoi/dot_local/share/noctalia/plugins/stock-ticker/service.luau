@@ -2,6 +2,8 @@ local Quote = require("./lib/quote.luau")
 
 local STATE_QUOTE = "quote"
 local STATE_REFRESH_REQUEST = "refresh_request"
+local STATE_SERIES = "series"
+local SERIES_REQUEST_TIMEOUT_SECONDS = 60
 local MINIMUM_SCHEDULING_INTERVAL_MS = 16
 local DEFAULT_REFRESH_INTERVAL_MINUTES = 5
 local MINIMUM_REFRESH_INTERVAL_MINUTES = 1
@@ -19,10 +21,95 @@ local activeRequestGeneration = nil
 local refreshPending = false
 local replacementScheduled = false
 local snapshot = nil
+local seriesSnapshot = nil
+local nextSeriesRequestId = 0
+local activeSeriesRequestId = nil
+local activeSeriesRequestedAt = 0
+local seriesFetchedWhileOpen = false
+local seriesUnsupported = false
 
 local function publish(value)
 	snapshot = value
 	noctalia.state.set(STATE_QUOTE, value)
+end
+
+local function publishSeries(value)
+	seriesSnapshot = value
+	noctalia.state.set(STATE_SERIES, value)
+end
+
+local function finishSeriesRequest(requestId, requestGeneration, requestSymbol, marketOpen, response)
+	if requestId ~= activeSeriesRequestId then
+		return
+	end
+	activeSeriesRequestId = nil
+	if requestGeneration ~= generation then
+		return
+	end
+
+	local status = 0
+	local payload = nil
+	if type(response) == "table" then
+		status = tonumber(response.status) or 0
+		if type(response.body) == "string" and response.body ~= "" then
+			payload = noctalia.json.decode(response.body)
+		end
+	end
+
+	local requestSucceeded = type(response) == "table" and response.ok == true and status >= 200 and status < 300
+	if not requestSucceeded and Quote.extendedQuotesUnsupported(status, payload) then
+		seriesUnsupported = true
+		noctalia.log("Stock ticker: intraday series is not available on this plan")
+		return
+	end
+
+	local series, seriesError = nil, Quote.errorMessage(status, payload)
+	if requestSucceeded and seriesError == nil then
+		series, seriesError = Quote.parseSeries(payload, requestSymbol)
+	end
+	if series == nil then
+		noctalia.log("Stock ticker: intraday series failed: " .. (seriesError or "Network request failed"))
+		return
+	end
+
+	seriesFetchedWhileOpen = marketOpen
+	publishSeries(series)
+end
+
+local function requestSeries(marketOpen)
+	if seriesUnsupported then
+		return
+	end
+
+	local current = seriesSnapshot ~= nil and seriesSnapshot.symbol == symbol and #seriesSnapshot.closes > 0
+	-- After the close, refetch once to pick up the final bars, then hold until the next session.
+	if current and not marketOpen and not seriesFetchedWhileOpen then
+		return
+	end
+	if activeSeriesRequestId ~= nil and os.time() - activeSeriesRequestedAt < SERIES_REQUEST_TIMEOUT_SECONDS then
+		return
+	end
+
+	local url = Quote.seriesUrl(symbol, apiKey)
+	if url == nil then
+		return
+	end
+
+	nextSeriesRequestId = nextSeriesRequestId + 1
+	local requestId = nextSeriesRequestId
+	local requestGeneration = generation
+	local requestSymbol = symbol
+	activeSeriesRequestId = requestId
+	activeSeriesRequestedAt = os.time()
+	local accepted = noctalia.http({
+		url = url,
+		headers = { "Accept: application/json" },
+	}, function(response)
+		finishSeriesRequest(requestId, requestGeneration, requestSymbol, marketOpen, response)
+	end)
+	if not accepted and activeSeriesRequestId == requestId then
+		activeSeriesRequestId = nil
+	end
 end
 
 local function resolveRefreshIntervalMs()
@@ -141,6 +228,7 @@ local function finishRequest(requestId, requestGeneration, includeExtended, resp
 					extended_timestamp = quote.extended_timestamp,
 					refreshed_at = os.time(),
 				})
+				requestSeries(quote.is_market_open)
 			end
 		end
 	end
@@ -251,6 +339,9 @@ function onConfigChanged()
 	end
 
 	local symbolChanged = newSymbol ~= symbol
+	if newApiKey ~= apiKey then
+		seriesUnsupported = false
+	end
 	symbol = newSymbol
 	apiKey = newApiKey
 	refreshIntervalMs = newRefreshIntervalMs
@@ -266,12 +357,17 @@ function onConfigChanged()
 	end
 
 	generation = generation + 1
+	activeSeriesRequestId = nil
 
 	if symbolChanged then
 		publish({
 			status = "loading",
 			symbol = symbol,
 		})
+		seriesFetchedWhileOpen = false
+		if seriesSnapshot ~= nil then
+			publishSeries({ symbol = symbol, closes = {} })
+		end
 	end
 
 	requestRefresh()

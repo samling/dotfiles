@@ -9,5 +9,6 @@
   "panel.regular": "Regular",
   "panel.after_hours": "After hours",
   "panel.unavailable": "Quote unavailable",
-  "panel.loading": "Loading"
+  "panel.loading": "Loading",
+  "panel.previous_close": "Prev close"
 }

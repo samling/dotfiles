@@ -1,6 +1,6 @@
 id           = "sboynton/stock-ticker"
 name         = "Stock Ticker"
-version      = "0.3.0"
+version      = "0.4.0"
 plugin_api   = 24
 author       = "sboynton"
 license      = "MIT"
@@ -48,6 +48,6 @@ entry = "widget.luau"
 id              = "menu"
 entry           = "panel.luau"
 width           = 260
-height          = 240
+height          = 340
 placement       = "attached"
 open_near_click = true
