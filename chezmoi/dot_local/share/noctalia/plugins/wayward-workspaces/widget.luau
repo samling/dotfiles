@@ -25,6 +25,7 @@ local workspaces = noctalia.state.get(STATE_WORKSPACES) or {}
 local status = noctalia.state.get(STATE_STATUS) or "connecting"
 local outputName = barWidget.outputName()
 local isVertical = barWidget.isVertical()
+local compositor = noctalia.compositor.name()
 
 local function colorWithOpacity(color, opacity)
 	if type(color) ~= "string" or color == "" or opacity <= 0 then
@@ -80,7 +81,7 @@ local function runOnOutput(outputName, callback)
 	callback()
 end
 
-local function focusWorkspace(workspace)
+local function focusNiriWorkspace(workspace)
 	local reference = Workspaces.reference(workspace)
 	if reference == nil then
 		return
@@ -100,6 +101,36 @@ local function focusWorkspace(workspace)
 	end)
 end
 
+local function focusUmbrielWorkspace(workspace)
+	-- Names are global; unnamed workspaces need their position plus output.
+	local request = { action = "workspace-switch" }
+	if type(workspace.name) == "string" and workspace.name ~= "" then
+		request.workspace = workspace.name
+	elseif workspace.idx ~= nil then
+		request.workspace = workspace.idx
+		request.output = workspace.output
+	else
+		return
+	end
+
+	local sent = noctalia.umbriel.action(request, function(ok, err)
+		if not ok then
+			noctalia.log("Could not switch Umbriel workspace: " .. tostring(err))
+		end
+	end)
+	if not sent then
+		noctalia.log("Could not reach the Umbriel socket")
+	end
+end
+
+local function focusWorkspace(workspace)
+	if compositor == "umbriel" then
+		focusUmbrielWorkspace(workspace)
+	else
+		focusNiriWorkspace(workspace)
+	end
+end
+
 local function renderStatus()
 	barWidget.setVisible(true)
 	barWidget.render(ui.row({
@@ -109,7 +140,7 @@ local function renderStatus()
 		align = "center",
 	}, {
 		ui.label({
-			text = status == "unavailable" and "Niri unavailable" or "Connecting to Niri",
+			text = status == "unavailable" and "Workspaces unavailable" or "Connecting to compositor",
 			color = options.urgentColor,
 		}),
 	}))
@@ -174,8 +205,16 @@ function onScroll(axis, steps, startsGesture)
 		return
 	end
 
-	local action = steps > 0 and "focus-workspace-down" or "focus-workspace-up"
 	local outputName = barWidget.outputName()
+	if compositor == "umbriel" then
+		local target = Workspaces.neighbor(workspaces, outputName, steps > 0 and 1 or -1)
+		if target ~= nil then
+			focusUmbrielWorkspace(target)
+		end
+		return
+	end
+
+	local action = steps > 0 and "focus-workspace-down" or "focus-workspace-up"
 	runOnOutput(outputName, function()
 		local accepted = noctalia.runAsync({ "niri", "msg", "action", action })
 		if not accepted then

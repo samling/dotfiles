@@ -1,8 +1,8 @@
 # Wayward Workspaces
 
-A Niri-only Noctalia v5 bar widget styled after Wayward's workspace switcher. It keeps the named workspace labels, output filtering, urgent state, direct clicking, and compact shared background. The active workspace uses a filled capsule because Noctalia's Luau bar API cannot position a shared sliding indicator.
+A Noctalia v5 bar widget for Niri and Umbriel, styled after Wayward's workspace switcher. It keeps the named workspace labels, output filtering, urgent state, direct clicking, and compact shared background. The active workspace uses a filled capsule because Noctalia's Luau bar API cannot position a shared sliding indicator.
 
-The plugin follows the Niri IPC pattern used by Noctalia's community Niri workspace plugin. One background service takes an initial `niri msg --json workspaces` snapshot, subscribes to `niri msg --json event-stream`, and handles both `WorkspacesChanged` and `WorkspaceActivated`. A 60-second snapshot repairs stale state if the event stream stops. Widget instances share that state, so each bar does not create its own Niri processes.
+One background service subscribes through `noctalia.compositor.subscribe`, which connects straight to the Niri or Umbriel socket and starts no process. Niri's `WorkspacesChanged` and `WorkspaceActivated` events and Umbriel's `workspaces` snapshots are mapped onto one workspace shape, so widget instances share that state. Clicks and scrolling use `niri msg action` on Niri and `noctalia.umbriel.action` on Umbriel. Requires Noctalia plugin API 54 (v5.7).
 
 ## Install for development
 

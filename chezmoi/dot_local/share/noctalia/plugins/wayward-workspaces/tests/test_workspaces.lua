@@ -55,4 +55,35 @@ assert(localWorkspaces[2].id == 2)
 local nonEmpty = Workspaces.visible(sample, nil, true, true)
 assert(#nonEmpty == 3)
 
+local umbriel = Workspaces.fromUmbriel({
+	id = "ws-2",
+	index = 1,
+	name = "Web",
+	named = true,
+	output = "eDP-1",
+	active = true,
+	focused = true,
+	urgent = false,
+	occupied = true,
+	focused_window = "abc",
+})
+assert(umbriel.id == "ws-2" and umbriel.idx == 1 and umbriel.name == "Web")
+assert(umbriel.is_active == true and umbriel.is_focused == true and umbriel.is_urgent == false)
+assert(umbriel.active_window_id == "abc")
+
+local unnamed = Workspaces.fromUmbriel({
+	id = "ws-1",
+	index = 7,
+	name = "7",
+	named = false,
+	output = "eDP-1",
+	occupied = false,
+	focused_window = "",
+})
+assert(unnamed.name == nil and unnamed.active_window_id == nil and unnamed.is_active == false)
+
+assert(Workspaces.neighbor(sample, "eDP-1", -1).id == 1)
+assert(Workspaces.neighbor(sample, "eDP-1", 1) == nil)
+assert(Workspaces.neighbor(sample, "DP-1", 1) == nil)
+
 print("workspace tests passed")

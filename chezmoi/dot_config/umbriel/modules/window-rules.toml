@@ -1,0 +1,183 @@
+# Rules apply top to bottom; later values win. Patterns are unanchored regex.
+
+# Noctalia helper windows (from Umbriel's example config).
+[[window_rule]]
+match.app_id = "^dev.noctalia.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+
+[[window_rule]]
+match.at_startup = true
+default_maximize = true
+
+#=== WEB
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = "google-chrome"
+default_workspace = "Web"
+
+[[window_rule]]
+match.app_id = "^chrome-.*"
+default_floating = true
+default_focused = true
+default_position = { x = 32, y = 150, anchor = "top_right" }
+
+[[window_rule]]
+match.app_id = "firefox$"
+match.title = "^Picture-in-Picture$"
+default_floating = true
+default_focused = false
+default_maximize = false
+default_position = { x = 32, y = 32, anchor = "bottom_right" }
+
+[[window_rule]]
+match.title = "^Picture in picture"
+default_floating = true
+default_focused = false
+default_maximize = false
+default_position = { x = 32, y = 32, anchor = "bottom_right" }
+
+#=== TERMINAL
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = ['^com\.mitchellh\.ghostty$', '^foot(client)?$']
+default_workspace = "Terminal"
+
+#=== CODE
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = ['^com\.microsoft\.VSCode$', "cursor"]
+default_workspace = "Code"
+
+#=== CHAT
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = ["vesktop", "slack"]
+default_workspace = "Chat"
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = "slack"
+match.title = ["Slack - Huddle Preview", "^Huddle:.*$"]
+default_floating = true
+default_focused = false
+
+#=== NOTES
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = "obsidian"
+default_workspace = "Notes"
+
+#=== MEETINGS
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = "teams-for-linux"
+default_workspace = "Meetings"
+
+#=== GAMES
+
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = '^notificationtoasts_\d+_desktop$'
+default_position = { x = 10, y = 10, anchor = "bottom_right" }
+default_focused = false
+
+[[window_rule]]
+match.app_id = "steam"
+match.title = "Friends List"
+default_floating = true
+default_workspace = "Games"
+
+[[window_rule]]
+match.at_startup = true
+match.app_id = "steam"
+match.title = "^Steam$"
+default_workspace = "Games"
+
+# Big Picture always on the Dell monitor.
+[[window_rule]]
+match.app_id = "steam"
+match.title = "^Steam Big Picture Mode$"
+default_focused = true
+default_output = "DP-1"
+
+[[window_rule]]
+match.app_id = '^steam_app_\d+$'
+default_fullscreen = true
+
+[[window_rule]]
+match.title = "Moonlight"
+default_maximize = true
+
+#=== MISC (floating + focused)
+
+[[window_rule]]
+match.app_id = [
+  '^com\.gabm\.satty$',
+  "feh",
+  "imv",
+  "mpv",
+  '^com\.interversehq\.qView$',
+  '^org\.gnome\.FileRoller',
+  '^io\.github\.Qalculate\.qalculate-qt$',
+]
+default_floating = true
+default_focused = true
+
+[[window_rule]]
+match.app_id = "calibre-ebook-viewer"
+match.title = "E-book viewer"
+default_floating = true
+default_focused = true
+
+[[window_rule]]
+match.app_id = "wayward"
+match.title = "Wayward Settings"
+default_floating = true
+default_focused = true
+
+[[window_rule]]
+match.app_id = "thunar"
+match.title = "File Operation Progress"
+default_floating = true
+default_focused = false
+default_floating_size = { width = 0.3, height = 0.1 }
+
+[[window_rule]]
+match.app_id = "clipse-gui"
+default_floating = true
+
+#=== STATE BORDERS (last, so they win)
+
+# Floating windows: amber border.
+[[window_rule]]
+match.is_floating = true
+border_color_focused = "#F5C96BFF"
+border_color_unfocused = "#7A6435FF"
+
+# Pinned windows: violet border; listed after floating so it wins when both match.
+[[window_rule]]
+match.is_pinned = true
+border_color_focused = "#C792EAFF"
+border_color_unfocused = "#634975FF"
+
+# Hide password managers from screen capture (disabled, as in niri).
+# [[window_rule]]
+# match.app_id = ['^org\.keepassxc\.KeePassXC$', '^org\.gnome\.World\.Secrets$']
+# block_capture = true

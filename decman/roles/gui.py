@@ -36,6 +36,7 @@ from modules.gui.security import SecurityGuiModule
 from modules.gui.sync import SyncModule
 from modules.gui.tailscale import TailscaleModule
 from modules.gui.udisks import UdisksModule
+from modules.gui.umbriel import UmbrielModule
 from modules.gui.wm import WmModule
 from modules.host.disks import DisksModule
 from modules.host.hardware import HardwareModule
@@ -91,6 +92,7 @@ GUI_MODULES = [
     SyncModule(),
     TailscaleModule(),
     UdisksModule(),
+    UmbrielModule(),
     WmModule(),
 ]
 

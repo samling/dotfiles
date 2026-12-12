@@ -1,0 +1,43 @@
+# From niri monitors.kdl (Monique). Identity was "Samsung Display Corp. ATNA60CL10-0  Unknown".
+[output.eDP-1]
+mode = "2880x1800@120"
+scale = 1.5
+position = [0, 0]
+
+[[workspace]]
+name = "Web"
+order = 1
+
+[[workspace]]
+name = "Terminal"
+order = 2
+
+[[workspace]]
+name = "Code"
+order = 3
+
+[[workspace]]
+name = "Chat"
+order = 4
+
+[[workspace]]
+name = "Notes"
+order = 5
+
+[[workspace]]
+name = "Games"
+order = 6
+
+[general]
+autostart = [
+  "noctalia",
+  "solaar",
+  "for i in $(seq 1 100); do busctl --user get-name-owner org.freedesktop.Notifications >/dev/null 2>&1 && break; sleep 0.1; done; google-chrome-stable",
+  "footclient",
+  "code",
+  "vesktop",
+  "obsidian",
+  # Shrink the xdg-desktop-portal-gnome file picker by 15% on every output.
+  "dbus-update-activation-environment --systemd GDK_DPI_SCALE=0.85",
+  "ie-r",
+]

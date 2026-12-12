@@ -1,0 +1,55 @@
+# Outputs were commented out in niri; workspaces pin to monitor identities.
+
+[[workspace]]
+name = "Web"
+home_output = "LG Electronics LG ULTRAGEAR 201NTMX84123"
+order = 1
+
+[[workspace]]
+name = "Terminal"
+home_output = "LG Electronics LG ULTRAGEAR 201NTMX84123"
+order = 2
+
+[[workspace]]
+name = "Code"
+home_output = "LG Electronics LG ULTRAGEAR 201NTMX84123"
+order = 3
+
+[[workspace]]
+name = "Meetings"
+home_output = "LG Electronics LG ULTRAGEAR 201NTMX84123"
+order = 4
+
+[[workspace]]
+name = "Games"
+home_output = "LG Electronics LG ULTRAGEAR 201NTMX84123"
+order = 5
+
+[[workspace]]
+name = "Chat"
+home_output = "Dell Inc. DELL U2719DX 3TQSPS2"
+order = 1
+
+[[workspace]]
+name = "Notes"
+home_output = "Dell Inc. DELL U2719DX 3TQSPS2"
+order = 2
+
+[general]
+autostart = [
+  "noctalia",
+  "solaar",
+  "for i in $(seq 1 100); do busctl --user get-name-owner org.freedesktop.Notifications >/dev/null 2>&1 && break; sleep 0.1; done; google-chrome-stable",
+  "footclient",
+  "code",
+  "vesktop",
+  "obsidian",
+  "dbus-update-activation-environment --systemd GDK_DPI_SCALE=0.85",
+  "ie-r",
+  # Work
+  "cursor",
+  "slack",
+  # Gaming
+  "openrgb -p 5090FE-min_brightness --start-minimized",
+  # "steam",
+]

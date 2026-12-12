@@ -1,43 +1,30 @@
+local originalRequire = require
+
+function require(path)
+	if path == "./lib/workspaces.luau" then
+		return dofile("lib/workspaces.luau")
+	end
+	return originalRequire(path)
+end
+
 local state = {}
-local streamCallback = nil
-local streamCommand = nil
-local updateInterval = nil
-local asyncCommands = {}
+local subscribeOptions = nil
+local onEvent = nil
+local compositorName = "niri"
+local subscriptionId = 1
 
 noctalia = {
-	json = {
-		decode = function(line)
-			if line == "bad" then
-				return nil, "invalid JSON"
-			elseif line == "snapshot" then
-				return {
-					{ id = 1, idx = 1, output = "eDP-1", is_active = true, is_focused = true },
-					{ id = 2, idx = 2, output = "eDP-1", is_active = false, is_focused = false },
-				}
-			elseif line == "activated" then
-				return { WorkspaceActivated = { id = 2, focused = true } }
-			end
-			return {
-				WorkspacesChanged = {
-					workspaces = { { id = 3, idx = 3, output = "eDP-1", is_active = true } },
-				},
-			}
+	log = function() end,
+	compositor = {
+		name = function()
+			return compositorName
+		end,
+		subscribe = function(options, callback)
+			subscribeOptions = options
+			onEvent = callback
+			return subscriptionId
 		end,
 	},
-	log = function() end,
-	runAsync = function(command, callback)
-		table.insert(asyncCommands, command)
-		callback({ exitCode = 0, stdout = "snapshot", stderr = "" })
-		return true
-	end,
-	runStream = function(command, callback)
-		streamCommand = command
-		streamCallback = callback
-		return true
-	end,
-	setUpdateInterval = function(interval)
-		updateInterval = interval
-	end,
 	state = {
 		set = function(key, value)
 			state[key] = value
@@ -47,28 +34,45 @@ noctalia = {
 
 dofile("service.luau")
 
+assert(state.status == "connecting")
+assert(subscribeOptions.events[1] == "workspaces")
+
+-- niri
+onEvent("WorkspacesChanged", {
+	workspaces = {
+		{ id = 2, idx = 2, output = "eDP-1", is_active = false, is_focused = false },
+		{ id = 1, idx = 1, output = "eDP-1", is_active = true, is_focused = true },
+	},
+})
 assert(state.status == "ready")
 assert(state.workspaces[1].id == 1)
-assert(streamCallback ~= nil)
-assert(streamCommand == "niri msg --json event-stream")
-assert(updateInterval == 60000)
-assert(asyncCommands[1][3] == "--json")
-assert(asyncCommands[1][4] == "workspaces")
 
-streamCallback("activated")
+onEvent("WorkspaceActivated", { id = 2, focused = true })
 assert(state.workspaces[1].is_active == false)
 assert(state.workspaces[1].is_focused == false)
 assert(state.workspaces[2].is_active == true)
 assert(state.workspaces[2].is_focused == true)
 
-streamCallback("event")
-assert(state.status == "ready")
-assert(state.workspaces[1].id == 3)
+onEvent("reset", nil)
+assert(state.status == "connecting")
+assert(#state.workspaces == 0)
 
-streamCallback("bad")
+-- Umbriel
+onEvent("workspaces", {
+	{ id = "ws-3", index = 2, name = "Terminal", named = true, output = "eDP-1", active = true, occupied = true, focused_window = "x" },
+	{ id = "ws-2", index = 1, name = "Web", named = true, output = "eDP-1", active = false, occupied = true, focused_window = "y" },
+})
+assert(state.status == "ready")
+assert(state.workspaces[1].name == "Web")
+assert(state.workspaces[2].is_active == true)
+
+onEvent("error", "unknown event family")
 assert(state.status == "ready")
 
-update()
-assert(#asyncCommands == 2)
+-- unsupported compositor
+compositorName = "sway"
+subscriptionId = nil
+dofile("service.luau")
+assert(state.status == "unavailable")
 
 print("service tests passed")

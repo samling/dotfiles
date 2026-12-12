@@ -3,7 +3,8 @@
 # ~/Pictures/Screenshots.
 #
 # Region capture goes through grim + slurp and matches the scale of the
-# selected output. Window/monitor use niri's IPC directly.
+# selected output. Works on niri and Umbriel: window/monitor use niri's own
+# screenshot actions there, and grim with Umbriel's IPC geometry on Umbriel.
 #
 # Usage: screenshot <region|window|monitor|all>
 
@@ -17,6 +18,24 @@ OUTPUT_FILE="${OUTPUT_DIR}/Screenshot-$(date +%Y-%m-%d-%H-%M-%S).png"
 
 mkdir -p "$OUTPUT_DIR"
 
+if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = "umbriel" ]; then
+  COMPOSITOR=umbriel
+else
+  COMPOSITOR=niri
+fi
+
+# Prints [{x, y, width, height, scale}] in logical coordinates for every output.
+output_boxes() {
+  if [ "$COMPOSITOR" = umbriel ]; then
+    umbriel outputs --json | jq '[.[] | select(.enabled)
+      | {x: .position.x, y: .position.y, width: .logical_size.width,
+         height: .logical_size.height, scale: .scale}]'
+  else
+    niri msg --json outputs | jq '[.[] | .logical | select(. != null)
+      | {x, y, width, height, scale}]'
+  fi
+}
+
 region_scale() {
   local geometry=$1
   local position=${geometry%% *}
@@ -26,7 +45,7 @@ region_scale() {
   local width=${size%x*}
   local height=${size#*x}
 
-  niri msg --json outputs | jq -r \
+  output_boxes | jq -r \
     --argjson x "$x" \
     --argjson y "$y" \
     --argjson width "$width" \
@@ -34,7 +53,7 @@ region_scale() {
       def min(a; b): if a < b then a else b end;
       def max(a; b): if a > b then a else b end;
       [
-        .[] | .logical as $output
+        .[] | . as $output
         | (min($x + $width; $output.x + $output.width) - max($x; $output.x)) as $overlap_width
         | (min($y + $height; $output.y + $output.height) - max($y; $output.y)) as $overlap_height
         | select($overlap_width > 0 and $overlap_height > 0)
@@ -70,14 +89,34 @@ capture_via_niri() {
   fi
 }
 
+capture_region() {
+  local region=$1
+  grim -s "$(region_scale "$region")" -g "$region" - \
+    | satty --filename - --output-filename "$OUTPUT_FILE"
+}
+
+capture_umbriel_window() {
+  local region
+  region=$(umbriel focused-window --json | jq -er '"\(.x),\(.y) \(.w)x\(.h)"')
+  capture_region "$region"
+}
+
+capture_umbriel_monitor() {
+  local output
+  output=$(umbriel outputs --json | jq -er '.[] | select(.focused) | .name')
+  grim -o "$output" - | satty --filename - --output-filename "$OUTPUT_FILE"
+}
+
 case "$MODE" in
   region)
-    region=$(slurp -d)
-    grim -s "$(region_scale "$region")" -g "$region" - \
-      | satty --filename - --output-filename "$OUTPUT_FILE"
+    capture_region "$(slurp -d)"
     ;;
-  window)  capture_via_niri screenshot-window ;;
-  monitor) capture_via_niri screenshot-screen ;;
+  window)
+    if [ "$COMPOSITOR" = umbriel ]; then capture_umbriel_window; else capture_via_niri screenshot-window; fi
+    ;;
+  monitor)
+    if [ "$COMPOSITOR" = umbriel ]; then capture_umbriel_monitor; else capture_via_niri screenshot-screen; fi
+    ;;
   all)
     grim - | satty --filename - --output-filename "$OUTPUT_FILE"
     ;;

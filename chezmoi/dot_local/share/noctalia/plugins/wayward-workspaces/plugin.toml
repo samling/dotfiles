@@ -1,13 +1,13 @@
 id           = "sboynton/wayward-workspaces"
 name         = "Wayward Workspaces"
-version      = "0.2.0"
-plugin_api   = 24
+version      = "0.3.0"
+plugin_api   = 54
 author       = "sboynton"
 license      = "MIT"
 icon         = "layout-grid"
-description  = "A Niri workspace switcher styled after Wayward."
-tags         = ["bar", "niri", "workspaces"]
-dependencies = ["niri"]
+description  = "A Niri and Umbriel workspace switcher styled after Wayward."
+tags         = ["bar", "niri", "umbriel", "workspaces"]
+dependencies = []
 
 [[service]]
 id    = "niri-workspaces"

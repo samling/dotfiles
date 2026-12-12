@@ -1,0 +1,13 @@
+# Umbriel config, ported from ~/.config/niri.
+# Reference: https://docs.noctalia.dev/umbriel/  -  check with `umbriel config validate`.
+
+[include]
+files = [
+  "modules/general.toml",
+  "modules/input.toml",
+  "modules/layout.toml",
+  "modules/window-rules.toml",
+  "modules/keybinds.toml",
+  # Per-host outputs, workspaces and autostart, rendered by chezmoi.
+  "hosts/{{ .chezmoi.hostname }}.toml",
+]

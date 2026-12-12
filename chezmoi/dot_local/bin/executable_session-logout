@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# End the current Wayland session on whichever compositor is running.
+set -eu
+
+if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = "umbriel" ]; then
+	exec umbriel msg session-quit skip-confirmation
+elif [ -n "${NIRI_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = "niri" ]; then
+	exec niri msg action quit --skip-confirmation
+fi
+
+echo "session-logout: unknown compositor (XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset})" >&2
+exit 1

@@ -1,0 +1,7 @@
+[general]
+mod_key = "Super"
+# niri: hotkey-overlay { skip-at-startup }
+show_cheatsheet = false
+# Closest match to niri's debug honor-xdg-activation-with-invalid-serial.
+focus_on_activate = true
+# autostart lives in hosts/*.toml: arrays from includes replace each other, they don't merge.

@@ -60,6 +60,44 @@ function M.visible(workspaces, outputName, showAllOutputs, hideEmpty)
 	return visible
 end
 
+-- Maps an Umbriel workspace entry onto the niri field names the widget uses.
+function M.fromUmbriel(workspace)
+	local focusedWindow = workspace.focused_window
+	return {
+		id = workspace.id,
+		idx = workspace.index,
+		name = workspace.named == true and workspace.name or nil,
+		output = workspace.output,
+		is_active = workspace.active == true,
+		is_focused = workspace.focused == true,
+		is_urgent = workspace.urgent == true,
+		active_window_id = (workspace.occupied == true and focusedWindow ~= "") and focusedWindow or nil,
+	}
+end
+
+-- Returns the workspace `steps` positions away from the active one on `outputName`, clamped to the ends.
+function M.neighbor(workspaces, outputName, steps)
+	local onOutput = M.visible(workspaces, outputName, false, false)
+	local current = nil
+	for position, workspace in ipairs(onOutput) do
+		if workspace.is_active == true then
+			current = position
+			break
+		end
+	end
+
+	if current == nil then
+		return nil
+	end
+
+	local target = math.max(1, math.min(#onOutput, current + steps))
+	if target == current then
+		return nil
+	end
+
+	return onOutput[target]
+end
+
 function M.reference(workspace)
 	local title = workspaceTitle(workspace)
 	if title ~= "" then

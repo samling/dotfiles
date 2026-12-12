@@ -57,6 +57,8 @@ local state = {
 
 local watchers = {}
 local commands = {}
+local compositorName = "niri"
+local umbrielActions = {}
 
 noctalia = {
 	getConfig = function(key)
@@ -73,6 +75,20 @@ noctalia = {
 		return true
 	end,
 	log = function() end,
+	compositor = {
+		name = function()
+			return compositorName
+		end,
+	},
+	umbriel = {
+		action = function(request, callback)
+			table.insert(umbrielActions, request)
+			if callback ~= nil then
+				callback(true, nil)
+			end
+			return true
+		end,
+	},
 	state = {
 		get = function(key)
 			return state[key]
@@ -147,5 +163,27 @@ assert(commands[2][4] == "focus-workspace-down")
 state.workspaces[1].is_urgent = true
 watchers.workspaces(state.workspaces)
 assert(rendered.children[1].children[1].props.color == "error")
+
+-- Umbriel: names switch globally; unnamed workspaces use position plus output.
+state.workspaces[2].name = nil
+compositorName = "umbriel"
+widgetIsVertical = false
+dofile("widget.luau")
+
+rendered.children[1].props.onClick()
+assert(umbrielActions[1].action == "workspace-switch")
+assert(umbrielActions[1].workspace == "Web")
+assert(umbrielActions[1].output == nil)
+
+rendered.children[2].props.onClick()
+assert(umbrielActions[2].workspace == 2)
+assert(umbrielActions[2].output == "eDP-1")
+
+onScroll("vertical", -1, true)
+assert(umbrielActions[3].workspace == "Web")
+
+onScroll("vertical", 1, true)
+assert(#umbrielActions == 3)
+assert(#commands == 2)
 
 print("widget tests passed")

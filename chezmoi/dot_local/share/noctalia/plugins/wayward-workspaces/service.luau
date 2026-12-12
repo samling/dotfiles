@@ -1,6 +1,7 @@
+local Workspaces = require("./lib/workspaces.luau")
+
 local STATE_WORKSPACES = "workspaces"
 local STATE_STATUS = "status"
-local RESYNC_MS = 60000
 
 local workspaces = {}
 
@@ -30,7 +31,7 @@ local function applyActivated(id, isFocused)
 	end
 
 	if activated == nil then
-		return false
+		return
 	end
 
 	for _, workspace in ipairs(workspaces) do
@@ -43,60 +44,34 @@ local function applyActivated(id, isFocused)
 	end
 
 	publishWorkspaces()
-	return true
 end
 
-local function snapshot()
-	local accepted = noctalia.runAsync({ "niri", "msg", "--json", "workspaces" }, function(result)
-		if result.exitCode ~= 0 then
-			noctalia.log("Could not read Niri workspaces: " .. result.stderr)
-			return
+local function onEvent(event, data)
+	if event == "reset" then
+		workspaces = {}
+		noctalia.state.set(STATE_WORKSPACES, workspaces)
+		noctalia.state.set(STATE_STATUS, "connecting")
+	elseif event == "error" then
+		noctalia.log("Compositor rejected the workspace subscription: " .. tostring(data))
+	elseif event == "workspaces" and type(data) == "table" then
+		-- Umbriel sends a full snapshot on every change.
+		local list = {}
+		for _, workspace in ipairs(data) do
+			table.insert(list, Workspaces.fromUmbriel(workspace))
 		end
-
-		local list, err = noctalia.json.decode(result.stdout)
-		if type(list) ~= "table" then
-			noctalia.log("Could not decode Niri workspaces: " .. tostring(err))
-			return
-		end
-
 		applyWorkspaces(list)
-	end)
-
-	if not accepted then
-		noctalia.log("Could not queue a Niri workspace snapshot")
-	end
-end
-
-local function publishEvent(line)
-	local event, err = noctalia.json.decode(line)
-	if event == nil then
-		noctalia.log("Could not decode Niri event: " .. tostring(err))
-		return
-	end
-
-	if type(event.WorkspacesChanged) == "table" and type(event.WorkspacesChanged.workspaces) == "table" then
-		applyWorkspaces(event.WorkspacesChanged.workspaces)
-		return
-	end
-
-	local activated = event.WorkspaceActivated
-	if type(activated) == "table" and not applyActivated(activated.id, activated.focused == true) then
-		snapshot()
+	elseif event == "WorkspacesChanged" and type(data) == "table" and type(data.workspaces) == "table" then
+		applyWorkspaces(data.workspaces)
+	elseif event == "WorkspaceActivated" and type(data) == "table" then
+		applyActivated(data.id, data.focused == true)
 	end
 end
 
 noctalia.state.set(STATE_STATUS, "connecting")
-snapshot()
 
-local started = noctalia.runStream("niri msg --json event-stream", publishEvent)
+local subscription = noctalia.compositor.subscribe({ events = { "workspaces" } }, onEvent)
 
-if not started then
+if subscription == nil then
 	noctalia.state.set(STATE_STATUS, "unavailable")
-	noctalia.log("Could not start the Niri event stream")
-end
-
-noctalia.setUpdateInterval(RESYNC_MS)
-
-function update()
-	snapshot()
+	noctalia.log("No workspace event stream on " .. noctalia.compositor.name())
 end

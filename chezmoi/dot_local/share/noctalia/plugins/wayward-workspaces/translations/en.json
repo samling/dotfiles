@@ -2,7 +2,7 @@
   "settings.label_format.label": "Label format",
   "settings.label_format.description": "%I is the index, %T is the name, %L is the name or index, and %% is a percent sign.",
   "settings.show_all_outputs.label": "Show all outputs",
-  "settings.show_all_outputs.description": "Show every Niri workspace instead of only those on this bar's output.",
+  "settings.show_all_outputs.description": "Show every workspace instead of only those on this bar's output.",
   "settings.hide_empty.label": "Hide empty workspaces",
   "settings.hide_empty.description": "Hide workspaces without windows unless they are active or urgent.",
   "settings.background_color.label": "Background color",

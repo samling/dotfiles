@@ -1,0 +1,27 @@
+# xkb left unset, same as niri's empty xkb block.
+[input.keyboard]
+numlock_toggle = true
+
+[input.touchpad]
+tap = false
+natural_scroll = true
+disable_while_typing = true
+click_method = "clickfinger"
+scroll_factor = 0.25
+
+# Keep 4-finger left/right free for libinput-gestures (browser back/forward).
+[input.touchpad.gestures.four_finger]
+up = "overview"
+down = "overview_spread"
+left = "none"
+right = "none"
+
+[input.mouse]
+sensitivity = 0.25
+accel_profile = "flat"
+
+[input.touch]
+enabled = false
+
+[input.focus]
+follows_mouse = "off"

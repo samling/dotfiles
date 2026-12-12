@@ -1,0 +1,48 @@
+[layout]
+mode = "scrolling"
+gap = 8
+extent_presets = [0.33333, 0.5, 0.66667]
+client_maximize = "column"
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "on_overflow"
+# Left-align a strip narrower than the screen, like niri; resizing then moves only the right edge.
+center_underfull_strip = false
+
+[appearance]
+prefer_no_csd = true
+border_width = 1
+corner_radius = 8
+
+[appearance.shadow]
+enabled = false
+
+[colors.border]
+focused = "#7FC8FFFF"
+unfocused = "#505050FF"
+
+# niri: background-effect { blur false } on the bar.
+[[layer_rule]]
+match.namespace = "^noctalia-bar-default$"
+blur = false
+
+# Overview: keep the full-screen wallpaper, but no per-workspace copy behind each preview.
+[overview]
+workspace_wallpaper = false
+
+[colors.overview]
+workspace_background = "#00000000"
+
+# Animations: ~35% stiffer springs than the defaults (800-900) for slightly snappier motion.
+[animation.workspaces]
+curve = "spring:1,1100"
+
+[animation.windows_move]
+curve = "spring:1,1100"
+
+[animation.windows_resize]
+curve = "spring:1,1200"
+
+[animation.overview]
+curve = "spring:1,1100"
