@@ -1,0 +1,76 @@
+# Maintainer: Robin Candau <antiz@archlinux.org>
+# Contributor: Noctalia Team <team@noctalia.dev>
+# Local rebuild of extra/umbriel with the optimized blur stale backdrop fix applied.
+
+pkgname=umbriel-patched
+_pkgname=umbriel
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="A Wayland compositor designed for daily use (with local patches)"
+url="https://github.com/noctalia-dev/umbriel"
+arch=('x86_64')
+license=('MIT')
+depends=(
+	'bash'
+	'cairo'
+	'glibc'
+	'glib2'
+	'jemalloc'
+	'lcms2'
+	'libdrm'
+	'libdisplay-info'
+	'libei'
+	'libgcc'
+	'libglvnd'
+	'libinput'
+	'libstdc++'
+	'libxcb'
+	'libxkbcommon'
+	'mesa'
+	'pango'
+	'pixman'
+	'systemd-libs'
+	'tomlplusplus'
+	'wayland'
+	'xcb-util-wm'
+	'xorg-xwayland'
+	'xdg-desktop-portal-umbriel'
+	'wlroots0.20'
+)
+makedepends=(
+	'git'
+	'meson'
+	'nlohmann-json'
+	'wayland-protocols'
+)
+provides=("${_pkgname}=${pkgver}")
+conflicts=("${_pkgname}")
+source=(
+	"${_pkgname}::git+${url}.git#tag=v${pkgver}?signed"
+	'umbriel-optimized-blur-stale-backdrop.patch'
+)
+sha256sums=('0ba2135bd66242a14a7a11e6d6b60183dd7435ad6126e80eeaef9983884e46a3'
+            '5469dbfd0a37d7953afbcb9488174dfb78d97434d0458079ae7fb1f45e6aa9b8')
+validpgpkeys=(5ED4FA03AA76CA17D2D50CEC19AE90196D0BA986  # Ly-sec (gh) <itslysec@gmail.com>, retrieved from https://github.com/ly-sec.gpg
+              4F5283A4B2B96ED8FE4E3E38C07C158BA51C22AA) # Lemmy <lemmy@noctalia.dev>, retrieved from https://github.com/ItsLemmy.gpg
+
+prepare() {
+	cd "${_pkgname}"
+	patch -Np1 -i "${srcdir}/umbriel-optimized-blur-stale-backdrop.patch"
+}
+
+build() {
+	arch-meson "${_pkgname}" build
+	meson compile -C build
+}
+
+check() {
+	meson test -C build --print-errorlogs
+}
+
+package() {
+	meson install -C build --destdir "${pkgdir}"
+
+	install -Dm 644 "${_pkgname}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+	install -Dm 644 "${_pkgname}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

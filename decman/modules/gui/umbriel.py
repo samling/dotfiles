@@ -1,5 +1,7 @@
 import decman
-from decman.plugins import pacman
+from decman.plugins import aur, pacman
+
+from modules._paths import PKGBUILDS as _PKGBUILDS
 
 
 class UmbrielModule(decman.Module):
@@ -15,5 +17,15 @@ class UmbrielModule(decman.Module):
         return {
             # Noctalia's file manager; Dolphin stays in GraphicalModule until this is settled.
             "luciole",
-            "umbriel",
+        }
+
+    @aur.custom_packages
+    def custompkgs(self) -> set[aur.CustomPackage]:
+        return {
+            # extra/umbriel plus the optimized blur stale backdrop fix. Swap back to
+            # the pacman package once the fix ships upstream.
+            aur.CustomPackage(
+                pkgname="umbriel-patched",
+                pkgbuild_directory=str(_PKGBUILDS / "umbriel-patched"),
+            ),
         }

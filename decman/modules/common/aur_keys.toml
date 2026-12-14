@@ -35,3 +35,15 @@ note = "libjpeg-turbo Project signing key. Transitive dep via dcvviewer-bin."
 package = "libpng12"
 fingerprint = "8048643BA2C840F4F92A195FF54984BFA16C640F"
 note = "Glenn Randers-Pehrson. Transitive dep via davinci-resolve."
+
+[[entries]]
+package = "umbriel-patched"
+fingerprint = "5ED4FA03AA76CA17D2D50CEC19AE90196D0BA986"
+uri = "https://github.com/ly-sec.gpg"
+note = "Ly-sec, signs umbriel release tags (same key as extra/umbriel's validpgpkeys)."
+
+[[entries]]
+package = "umbriel-patched"
+fingerprint = "4F5283A4B2B96ED8FE4E3E38C07C158BA51C22AA"
+uri = "https://github.com/ItsLemmy.gpg"
+note = "Lemmy, signs umbriel release tags (same key as extra/umbriel's validpgpkeys)."

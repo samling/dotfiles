@@ -42,7 +42,6 @@ class GraphicalModule(decman.Module):
             "papirus-icon-theme",
             "poppler-glib",
             "power-profiles-daemon",
-            "qt6ct",
             "rpi-imager",
             "thunar",
             "thunar-archive-plugin",
@@ -78,7 +77,9 @@ class GraphicalModule(decman.Module):
     def aurpkgs(self) -> set[str]:
         return {
             "catppuccin-gtk-theme-mocha",
+            "darkly",
             "matugen-bin",
+            "qt6ct-kde",
             "rose-pine-cursor",
             "wallust-git",
         }

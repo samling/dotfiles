@@ -1,0 +1,82 @@
+diff --git a/umbrielfx/types/scene/blur_damage.c b/umbrielfx/types/scene/blur_damage.c
+index 7a6fa914..05ab20b4 100644
+--- a/umbrielfx/types/scene/blur_damage.c
++++ b/umbrielfx/types/scene/blur_damage.c
+@@ -82,24 +82,17 @@ static bool apply_blur_region(
+ 
+   const bool touched = !pixman_region32_empty(&intersection);
+   if (touched) {
+-    if (blur_padding_region == NULL) {
+-      // Dirty optimized blur only needs the backdrop redrawn under its damaged region.
+-      wlr_region_expand(&intersection, &intersection, sample_size);
+-      pixman_region32_intersect_rect(&intersection, &intersection, 0, 0, output->width, output->height);
+-    }
+     // Expand the render damage to re-render surrounding blur nodes, and make
+     // sure the backend knows about the new damage.
+     pixman_region32_union(&render_data->damage, &render_data->damage, &intersection);
+     output_state->committed |= WLR_OUTPUT_STATE_DAMAGE;
+     pixman_region32_union(&output_state->damage, &output_state->damage, &intersection);
+-    if (blur_padding_region != NULL) {
+-      // Expand it once more to get the blur padding region
+-      // which is key for artifact removal :)
+-      wlr_region_expand(&intersection, &intersection, sample_size);
+-      // Don't re-add already added rectangles
+-      pixman_region32_subtract(&intersection, &intersection, blur_padding_region);
+-      pixman_region32_union(blur_padding_region, blur_padding_region, &intersection);
+-    }
++    // Expand it once more to get the blur padding region
++    // which is key for artifact removal :)
++    wlr_region_expand(&intersection, &intersection, sample_size);
++    // Don't re-add already added rectangles
++    pixman_region32_subtract(&intersection, &intersection, blur_padding_region);
++    pixman_region32_union(blur_padding_region, blur_padding_region, &intersection);
+   }
+ 
+   pixman_region32_fini(&intersection);
+@@ -236,16 +229,10 @@ bool scene_output_prepare_blur_damage(
+         if (!blur_usage->has_optimized_consumer || !optimized_node->dirty || !is_scene_blur_enabled(&blur_data)) {
+           continue;
+         }
+-        bool opt_touched = full_damage;
+-        if (!opt_touched) {
+-          opt_touched = apply_blur_region(node, &blur_data, data, state, &original_damage, NULL);
+-          opt_touched |= rebuild_optimized_blur;
+-        }
+-        if (opt_touched) {
+-          fx_pass->has_blur = true;
+-          optimized_ready = true;
+-          optimized_no_blur_ready |= blur_usage->has_partial_optimized;
+-        }
++        // A dirty cache with a consumer always rebuilds over the full damage added above.
++        fx_pass->has_blur = true;
++        optimized_ready = true;
++        optimized_no_blur_ready |= blur_usage->has_partial_optimized;
+         continue;
+       }
+       // A backdrop program samples no kernel around its node, so it needs no padding.
+diff --git a/umbrielfx/types/scene/wlr_scene.c b/umbrielfx/types/scene/wlr_scene.c
+index 3e66e1d0..6752bd78 100644
+--- a/umbrielfx/types/scene/wlr_scene.c
++++ b/umbrielfx/types/scene/wlr_scene.c
+@@ -3660,15 +3660,19 @@ static bool scene_output_build_state(
+   struct scene_blur_usage blur_usage = scene_entries_classify_blur(scene_output->scene, effects, list_data, list_len);
+   const bool has_optimized_blur = fbos != NULL && fbos->optimized_blur_buffer != NULL && fbos->optimized_blur_valid;
+   const bool has_optimized_no_blur = fbos != NULL && fbos->optimized_no_blur_buffer != NULL;
++  // A dirty cache was possibly marked while no consumer un-culled the backdrop, and undamaged pixels
++  // still hold the last composition, so every rebuild redraws the whole backdrop.
+   const bool need_optimized_uncull = blur_usage.has_optimized_consumer
+-      && (!has_optimized_blur || (blur_usage.has_partial_optimized && !has_optimized_no_blur));
++      && (blur_usage.has_dirty_optimized_marker
++          || !has_optimized_blur
++          || (blur_usage.has_partial_optimized && !has_optimized_no_blur));
+   struct wlr_box rebuild_box = {0};
+   const bool rebuild_optimized_blur = need_optimized_uncull
+       && scene_output_mark_optimized_blur_dirty(
+                                           &render_data.logical, &scene_output->scene->tree.node, false, &rebuild_box
+       );
+   if (rebuild_optimized_blur) {
+-    // Un-cull backdrop nodes beneath the settled or evicted optimized blur
++    // Un-cull backdrop nodes beneath the dirty, settled or evicted optimized blur
+     // before building the render list so this frame captures the needed backdrop.
+     const int pad = render_data.scale > 0.0f
+         ? (int)ceilf((float)blur_data_calc_size(&scene_output->scene->blur_data) / render_data.scale)
