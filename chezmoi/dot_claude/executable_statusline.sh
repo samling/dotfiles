@@ -77,4 +77,19 @@ fmt_tokens() {
 # Append context: "at used/total (YY%) context"
 OUTPUT="${OUTPUT} at ${CTX_COLOR}$(fmt_tokens "$CTX_USED")/$(fmt_tokens "$CTX_SIZE") (${CTX_PCT}%)${RESET} context"
 
+# Account email, right-aligned when the terminal width is known
+EMAIL=$(jq -r '.oauthAccount.emailAddress // empty' "$HOME/.claude.json" 2>/dev/null)
+if [[ -n "$EMAIL" ]]; then
+    EMAIL_COLOR='\033[0;38;2;108;112;134m'  # Overlay0
+    COLS=$({ stty size </dev/tty; } 2>/dev/null | awk '{print $2}')
+    COLS=${COLS:-${COLUMNS:-0}}
+    LEFT_LEN=$(printf '%b' "$OUTPUT" | sed 's/\x1b\[[0-9;]*m//g' | wc -m)
+    PAD=$((COLS - LEFT_LEN - ${#EMAIL} - 4))
+    if [[ "$PAD" -ge 2 ]]; then
+        OUTPUT="${OUTPUT}$(printf '%*s' "$PAD" '')${EMAIL_COLOR}${EMAIL}${RESET}"
+    else
+        OUTPUT="${OUTPUT} | ${EMAIL_COLOR}${EMAIL}${RESET}"
+    fi
+fi
+
 echo -e "$OUTPUT"
