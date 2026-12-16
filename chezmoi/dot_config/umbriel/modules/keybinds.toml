@@ -11,7 +11,8 @@
 "Mod+Alt+C" = "spawn clipse-gui"
 "Mod+Return" = "spawn footclient"
 "Mod+Space" = "spawn noctalia msg panel-toggle launcher"
-"Mod+E" = "spawn dolphin"
+# "Mod+E" = "spawn dolphin"
+"Mod+E" = "spawn luciole"
 "Mod+Shift+Ctrl+Alt+L" = "spawn swaylock -f"
 "Super+Alt+S" = { action = "spawn pkill orca || exec orca", allow_when_locked = true }
 

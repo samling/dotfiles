@@ -1,4 +1,18 @@
-# Outputs were commented out in niri; workspaces pin to monitor identities.
+# From niri monitors.kdl (Monique). TV sits above the ultrawide, Dell to its right.
+[output."LG Electronics LG ULTRAGEAR 201NTMX84123"]
+mode = "3440x1440@143.923"
+scale = 1
+position = [0, 0]
+
+[output."LG Electronics LG TV SSCR2 0x01010101"]
+mode = "2560x1440@119.998"
+scale = 1
+position = [426, -1440]
+
+[output."Dell Inc. DELL U2719DX 3TQSPS2"]
+mode = "2560x1440@59.951"
+scale = 1
+position = [3440, 0]
 
 [[workspace]]
 name = "Web"
