@@ -61,10 +61,6 @@ else
     CTX_COLOR="$CTX_GREEN"
 fi
 
-# Build base output
-HOST=$(hostname -s)
-OUTPUT="${RESET}[${MODEL_COLOR}${MODEL_DISPLAY}${RESET}] on ${HOST_COLOR}${HOST}${RESET} in ${DIR_COLOR}${CURRENT_DIR}${RESET}"
-
 # Format token counts compactly (e.g. 45.2k, 1M)
 fmt_tokens() {
     awk -v n="$1" 'BEGIN {
@@ -74,22 +70,30 @@ fmt_tokens() {
     }'
 }
 
-# Append context: "at used/total (YY%) context"
-OUTPUT="${OUTPUT} at ${CTX_COLOR}$(fmt_tokens "$CTX_USED")/$(fmt_tokens "$CTX_SIZE") (${CTX_PCT}%)${RESET} context"
+# Line 1: model, host and context usage, with the account email right-aligned
+HOST=$(hostname -s)
+LINE1="${RESET}[${MODEL_COLOR}${MODEL_DISPLAY}${RESET}] on ${HOST_COLOR}${HOST}${RESET} at ${CTX_COLOR}$(fmt_tokens "$CTX_USED")/$(fmt_tokens "$CTX_SIZE") (${CTX_PCT}%)${RESET} ctx"
 
-# Account email, right-aligned when the terminal width is known
 EMAIL=$(jq -r '.oauthAccount.emailAddress // empty' "$HOME/.claude.json" 2>/dev/null)
 if [[ -n "$EMAIL" ]]; then
     EMAIL_COLOR='\033[0;38;2;108;112;134m'  # Overlay0
     COLS=$({ stty size </dev/tty; } 2>/dev/null | awk '{print $2}')
     COLS=${COLS:-${COLUMNS:-0}}
-    LEFT_LEN=$(printf '%b' "$OUTPUT" | sed 's/\x1b\[[0-9;]*m//g' | wc -m)
+    LEFT_LEN=$(printf '%b' "$LINE1" | sed 's/\x1b\[[0-9;]*m//g' | wc -m)
     PAD=$((COLS - LEFT_LEN - ${#EMAIL} - 4))
     if [[ "$PAD" -ge 2 ]]; then
-        OUTPUT="${OUTPUT}$(printf '%*s' "$PAD" '')${EMAIL_COLOR}${EMAIL}${RESET}"
+        LINE1="${LINE1}$(printf '%*s' "$PAD" '')${EMAIL_COLOR}${EMAIL}${RESET}"
     else
-        OUTPUT="${OUTPUT} | ${EMAIL_COLOR}${EMAIL}${RESET}"
+        LINE1="${LINE1} | ${EMAIL_COLOR}${EMAIL}${RESET}"
     fi
 fi
 
-echo -e "$OUTPUT"
+# Line 2: path and git branch
+CWD_RAW=$(echo "$input" | jq -r '.cwd')
+BRANCH=$(git --no-optional-locks -C "$CWD_RAW" symbolic-ref -q --short HEAD 2>/dev/null \
+    || git --no-optional-locks -C "$CWD_RAW" rev-parse --short HEAD 2>/dev/null)
+BRANCH_COLOR='\033[0;38;2;249;226;175m'  # Yellow
+LINE2="${DIR_COLOR}${CURRENT_DIR}${RESET}"
+[[ -n "$BRANCH" ]] && LINE2="${LINE2} ${BRANCH_COLOR}${BRANCH}${RESET}"
+
+echo -e "${LINE1}\n${LINE2}"

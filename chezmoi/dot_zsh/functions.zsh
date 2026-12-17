@@ -838,3 +838,5 @@ pi() {
       ;;
   esac
 }
+
+source ~/.zsh/pacman_lock.sh
