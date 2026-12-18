@@ -29,6 +29,7 @@
 "XF86MonBrightnessDown" = { action = "spawn brightnessctl --class=backlight set 2%-", allow_when_locked = true }
 
 "Mod+O" = { action = "overview-toggle", repeat = false }
+"Shift+Mod+O" = { action = "overview-toggle spread", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
 
 # Focus: arrows / vim / WASD

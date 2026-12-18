@@ -18,6 +18,8 @@ class BaseModule(decman.Module):
         return {
             "base",
             "base-devel",
+            # makechrootpkg downloads sources on the host with the chroot's makepkg.conf, which enables ccache.
+            "ccache",
             "git",
         }
 
