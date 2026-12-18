@@ -117,6 +117,22 @@ class WmModule(decman.Module):
                 owner="root",
                 group="root",
             ),
+            # Wayland greeter: an Xorg greeter breaks whenever the nvidia DDX
+            # lags an xorg-server ABI bump.
+            "/etc/sddm.conf.d/10-wayland.conf": decman.File(
+                content=(
+                    "[General]\n"
+                    "DisplayServer=wayland\n"
+                    "GreeterEnvironment=QT_WAYLAND_SHELL_INTEGRATION=layer-shell\n"
+                    "\n"
+                    "[Wayland]\n"
+                    "CompositorCommand=kwin_wayland --drm --no-lockscreen"
+                    " --no-global-shortcuts --locale1\n"
+                ),
+                permissions=0o644,
+                owner="root",
+                group="root",
+            ),
             "/etc/sudoers.d/quickshell": decman.File(
                 source_file="../etc/sudoers.d/quickshell",
                 permissions=0o440,

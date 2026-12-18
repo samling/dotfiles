@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
+# This list is authoritative: packages installed with `pi install` are dropped unless added here.
 jq -s '
   (.[0] // {})
-  | .packages = (
-      ((.packages // []) + [
-        "npm:@tintinweb/pi-subagents@latest",
-        "npm:pi-catppuccin-tui@latest",
-        "git:github.com/EveryInc/compound-engineering-plugin",
-        "npm:@narumitw/pi-plan-mode@latest",
-        "npm:@juicesharp/rpiv-ask-user-question@latest",
-        "npm:pi-lens@latest",
-        "npm:@gotgenes/pi-permission-system@latest",
-        "npm:pi-background-tasks@latest",
-        "npm:pi-hermes-memory@latest",
-        "npm:@plannotator/pi-extension@latest",
-        "npm:@astrosheep/pi-incognito@latest",
-        "npm:pi-powerline-footer@latest"
-      ])
-      | reduce .[] as $package ([];
-          if index($package) == null then . + [$package] else . end
-        )
-    )
+  | .packages = [
+{{- if stat (joinPath .chezmoi.homeDir "Documents/GitHub/nvpix/nv-web-search") }}
+      "../../Documents/GitHub/nvpix/nv-web-search",
+{{- end }}
+      "npm:@tintinweb/pi-subagents@latest",
+      "npm:pi-catppuccin-tui@latest",
+      "git:github.com/EveryInc/compound-engineering-plugin",
+      "npm:@narumitw/pi-plan-mode@latest",
+      "npm:@juicesharp/rpiv-ask-user-question@latest",
+      "npm:pi-lens@latest",
+      "npm:@gotgenes/pi-permission-system@latest",
+      "npm:pi-background-tasks@latest",
+      "npm:pi-hermes-memory@latest",
+      "npm:@plannotator/pi-extension@latest",
+      "npm:@astrosheep/pi-incognito@latest",
+      "npm:pi-powerline-footer@latest",
+      "npm:pi-token-speed@latest"
+    ]
   | .powerline.separator = "pipe"
   | .powerline.layout.left = [
       "hostname", "model", "thinking", "shell_mode", "path", "git",

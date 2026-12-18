@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PI_TARGETS = {
+    ".pi/agent/AGENTS.md",
     ".pi/agent/settings.json",
     ".pi/agent/hermes-memory-config.json",
     ".pi/agent/extensions/powerline-footer/theme.json",
@@ -72,8 +73,8 @@ class CliProfileTests(unittest.TestCase):
         source.mkdir()
         shutil.copyfile(ROOT / "chezmoi/.chezmoiignore.tmpl", source / ".chezmoiignore.tmpl")
         for name in (
-            "settings.json", "hermes-memory-config.json", "extensions/powerline-footer/theme.json",
-            "private_auth.json", "models.json", "sessions/fixture.jsonl",
+            "AGENTS.md", "settings.json", "hermes-memory-config.json",
+            "extensions/powerline-footer/theme.json", "private_auth.json", "models.json", "sessions/fixture.jsonl",
             "pi-hermes-memory/sessions.db", "extensions/powerline-footer/auth.json",
         ):
             fixture = source / "dot_pi/agent" / name

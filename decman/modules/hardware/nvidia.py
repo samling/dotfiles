@@ -6,7 +6,7 @@ class NvidiaModule(decman.Module):
     """Nvidia userspace.
 
     Kernel modules are NOT declared here - they belong with the kernel
-    stack. Titan uses `nvidia-580xx-open-dkms` for both CachyOS kernels
+    stack. Titan uses the precompiled `linux-cachyos*-nvidia-open` modules
     (declared by `CachyOSModule`). Ada declares `nvidia-open-dkms` in its
     host configuration for stock Arch kernels and its Turing-or-newer GPU.
 

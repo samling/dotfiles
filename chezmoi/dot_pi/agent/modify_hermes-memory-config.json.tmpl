@@ -1,2 +1,10 @@
 #!/usr/bin/env bash
-jq -s '(.[0] // {}) | .lazyInitialization = true'
+jq -s '
+  (.[0] // {})
+  | .lazyInitialization = true
+  | .skillsEnabled = false
+  | .reviewEnabled = false
+  | .flushOnCompact = false
+  | .flushOnShutdown = false
+  | .correctionDetection = false
+'

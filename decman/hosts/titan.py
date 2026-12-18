@@ -47,7 +47,7 @@ class TitanServicesModule(decman.Module):
 # - MkinitcpioModule supplies the initramfs builder (CachyOS default,
 #   also vanilla Arch default).
 # - CachyOSModule supplies the cachyos kernels (linux-cachyos +
-#   linux-cachyos-lts + 580xx open DKMS modules for both), limine
+#   linux-cachyos-lts + precompiled nvidia-open modules), limine
 #   bootloader, plymouth splash, and a pile of installer-shipped
 #   packages pinned so decman doesn't remove them on first apply.
 # - NvidiaModule supplies the nvidia userspace (utils, settings,
@@ -62,8 +62,8 @@ decman.modules += MODULES + [
     GamesModule(),
     MkinitcpioModule(),
     CachyOSModule(),
-    # NvidiaModule(),  # Current driver branch; retain for easy rollback.
-    NvidiaModule(legacy_580=True),
+    NvidiaModule(),
+    # NvidiaModule(legacy_580=True),  # 580xx legacy branch; retain for easy rollback.
     TitanServicesModule(),
     WorkModule(),
 ]
