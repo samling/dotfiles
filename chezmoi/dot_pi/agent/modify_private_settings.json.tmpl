@@ -7,18 +7,18 @@ jq -s '
         "npm:pi-catppuccin-tui@latest",
         "git:github.com/EveryInc/compound-engineering-plugin",
         "npm:@narumitw/pi-plan-mode@latest",
-        "npm:@juicesharp/rpiv-ask-user-question@latest",
         "npm:pi-lens@latest",
         "npm:@gotgenes/pi-permission-system@latest",
         "npm:pi-background-tasks@latest",
-        "npm:pi-hermes-memory@latest",
         "npm:@plannotator/pi-extension@latest",
         "npm:@astrosheep/pi-incognito@latest",
-        "npm:pi-powerline-footer@latest"
+        "npm:pi-powerline-footer@latest",
+        "npm:pi-provider-litellm"
       ])
       | reduce .[] as $package ([];
           if index($package) == null then . + [$package] else . end
         )
+      | map(select(test("pi-hermes-memory|rpiv-ask-user-question") | not))
     )
   | .powerline.separator = "pipe"
   | .powerline.layout.left = [

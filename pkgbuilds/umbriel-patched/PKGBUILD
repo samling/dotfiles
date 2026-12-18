@@ -4,7 +4,7 @@
 
 pkgname=umbriel-patched
 _pkgname=umbriel
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
 pkgdesc="A Wayland compositor designed for daily use (with local patches)"
 url="https://github.com/noctalia-dev/umbriel"
@@ -49,7 +49,7 @@ source=(
 	"${_pkgname}::git+${url}.git#tag=v${pkgver}?signed"
 	'umbriel-optimized-blur-stale-backdrop.patch'
 )
-sha256sums=('0ba2135bd66242a14a7a11e6d6b60183dd7435ad6126e80eeaef9983884e46a3'
+sha256sums=('a51b5f136d8892d0f9985dfa93667e4aadb9325093de73dd7c5c58137cdd4b60'
             '5469dbfd0a37d7953afbcb9488174dfb78d97434d0458079ae7fb1f45e6aa9b8')
 validpgpkeys=(5ED4FA03AA76CA17D2D50CEC19AE90196D0BA986  # Ly-sec (gh) <itslysec@gmail.com>, retrieved from https://github.com/ly-sec.gpg
               4F5283A4B2B96ED8FE4E3E38C07C158BA51C22AA) # Lemmy <lemmy@noctalia.dev>, retrieved from https://github.com/ItsLemmy.gpg

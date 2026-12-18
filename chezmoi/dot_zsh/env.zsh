@@ -15,6 +15,10 @@ export MANPAGER="sh -c 'sed -u -e \"s/\\x1B\[[0-9;]*m//g; s/.\\x08//g\" | bat -p
 #=== Default editor
 export EDITOR="nvim"
 
+#=== Pi
+# pi-background-tasks: keep background jobs and delegates; drop Fusion, attested runs, and attribution.
+export PI_BG_FEATURES="process,delegate"
+
 #=== ripgrep
 # ripgrep has no XDG default; without this var the config file is ignored.
 export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
