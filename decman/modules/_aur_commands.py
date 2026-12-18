@@ -1,8 +1,28 @@
+import os
+import shutil
 from functools import wraps
 
 from decman.core import output
 from decman.plugins import aur
 from decman.plugins.aur import fpm
+
+# Persistent compiler cache shared by every clean-chroot build.
+CCACHE_HOST_DIR = "/var/cache/decman/ccache"
+_CCACHE_CHROOT_DIR = "/ccache"
+_CCACHE_MAKEPKG_DROPIN = "/var/cache/decman/makepkg-ccache.conf"
+# Fresh chroots give the compiler a new mtime each build, so ccache must hash its content.
+_CCACHE_CONF = "max_size = 20G\ncompiler_check = content\n"
+
+
+def _write_if_changed(path, content):
+    try:
+        with open(path) as f:
+            if f.read() == content:
+                return
+    except FileNotFoundError:
+        pass
+    with open(path, "w") as f:
+        f.write(content)
 
 
 class SemiUnattended(aur.AurCommands):
@@ -33,6 +53,31 @@ class SemiUnattended(aur.AurCommands):
 
     def install_files_as_dependencies(self, pkg_files):
         return ["pacman", "-U", "--asdeps", "--noconfirm", *pkg_files]
+
+    def make_chroot(self, chroot_dir, with_pkgs):
+        os.makedirs(os.path.dirname(_CCACHE_MAKEPKG_DROPIN), exist_ok=True)
+        _write_if_changed(
+            _CCACHE_MAKEPKG_DROPIN,
+            "BUILDENV=(!distcc color ccache check !sign)\n"
+            f"export CCACHE_DIR={_CCACHE_CHROOT_DIR}\n",
+        )
+        return [
+            "mkarchroot",
+            "-f",
+            f"{_CCACHE_MAKEPKG_DROPIN}:/etc/makepkg.conf.d/ccache.conf",
+            chroot_dir,
+            *sorted(set(with_pkgs) | {"ccache"}),
+        ]
+
+    def make_chroot_pkg(self, chroot_wd_dir, user, pkgfiles_to_install):
+        conf = os.path.join(CCACHE_HOST_DIR, "ccache.conf")
+        os.makedirs(CCACHE_HOST_DIR, exist_ok=True)
+        _write_if_changed(conf, _CCACHE_CONF)
+        # builduser inside the chroot runs with this user's uid; ccache creates subdirs itself.
+        shutil.chown(CCACHE_HOST_DIR, user=user, group=user)
+        shutil.chown(conf, user=user, group=user)
+        cmd = super().make_chroot_pkg(chroot_wd_dir, user, pkgfiles_to_install)
+        return [cmd[0], "-d", f"{CCACHE_HOST_DIR}:{_CCACHE_CHROOT_DIR}", *cmd[1:]]
 
 
 def install_cache(*, resume: bool = False) -> None:

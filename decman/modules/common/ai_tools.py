@@ -4,7 +4,8 @@ from decman.plugins import aur, pacman, systemd
 from modules._systemd import reconcile_units
 from modules.common.archlinux import has_repo
 
-_NATIVE_OR_AUR = {"chatgpt-desktop-bin"}
+# _NATIVE_OR_AUR = {"chatgpt-desktop-bin"}
+_NATIVE_OR_AUR = set()
 
 class AIToolsModule(decman.Module):
     def __init__(self):

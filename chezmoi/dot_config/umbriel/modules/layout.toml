@@ -31,6 +31,9 @@ blur = false
 [overview]
 workspace_wallpaper = false
 
+[overview.spread]
+workspace_strip = true
+
 [colors.overview]
 workspace_background = "#00000000"
 
