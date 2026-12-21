@@ -2,7 +2,7 @@
 # Cycle a window through the preset layouts plus the 4-per-row grid. Usage: layout_cycle.sh [next|prev] [window]
 dir="${1:-next}"
 t=(${2:+-t "$2"})
-layouts=(even-horizontal even-vertical main-horizontal main-horizontal-mirrored main-vertical main-vertical-mirrored grid)
+layouts=(even-horizontal even-vertical main-horizontal main-horizontal-mirrored main-vertical main-vertical-mirrored tiled grid)
 
 idx=$(tmux show-options -wqv "${t[@]}" @layout_idx)
 idx=${idx:--1}
