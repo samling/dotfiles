@@ -47,7 +47,7 @@ fi
 # are too old for the shared config. Mise records these in its global config.
 mise use --global --yes \
     chezmoi@latest fzf@latest neovim@latest starship@latest uv@latest \
-    node@22 go@latest just@latest lazygit@latest aqua:arl/gitmux@latest \
+    node@24 go@latest just@latest lazygit@latest aqua:arl/gitmux@latest \
     kubectl@latest kubecolor@latest helm@latest k9s@latest yq@latest
 mise reshim
 
