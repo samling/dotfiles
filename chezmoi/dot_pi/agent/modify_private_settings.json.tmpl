@@ -19,7 +19,7 @@ jq -s '
       "git:github.com/EveryInc/compound-engineering-plugin",
       "npm:@narumitw/pi-plan-mode@latest",
       "npm:pi-lens@latest",
-      "npm:@gotgenes/pi-permission-system@latest",
+      "npm:@aliou/pi-guardrails@latest",
       "npm:pi-background-tasks@latest",
       "npm:@plannotator/pi-extension@latest",
       "npm:@astrosheep/pi-incognito@latest",
@@ -27,6 +27,8 @@ jq -s '
       "npm:pi-token-speed@latest",
       "npm:pi-provider-litellm"
     ]
+  | .extensions = ((.extensions // []) | map(select(. != "-builtin:mcp")))
+  | if (.extensions | length) == 0 then del(.extensions) else . end
   | .powerline.separator = "pipe"
   | .powerline.layout.left = [
       "hostname", "model", "thinking", "shell_mode", "path", "git",
