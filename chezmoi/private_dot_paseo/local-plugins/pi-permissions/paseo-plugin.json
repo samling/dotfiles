@@ -1,0 +1,8 @@
+{
+  "id": "pi-permissions",
+  "name": "Pi Permissions",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.19.2"
+  }
+}

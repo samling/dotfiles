@@ -1,5 +1,6 @@
 """Exercise the CLI profile with real chezmoi rendering, without secrets or installs."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -8,6 +9,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+PASEO_TARGETS = {
+    ".paseo/config.json",
+    ".paseo/local-plugins/pi-permissions/index.client.ts",
+    ".paseo/local-plugins/pi-permissions/paseo-plugin.json",
+    ".paseo/local-plugins/pi-permissions/OVERVIEW.md",
+    ".paseo/local-plugins/pi-permissions/client/permissions.ts",
+}
 PI_TARGETS = {
     ".pi/agent/AGENTS.md",
     ".pi/agent/settings.json",
@@ -52,6 +60,23 @@ class CliProfileTests(unittest.TestCase):
                 self.assertIn(target, files)
         self.assertEqual({path for path in files if path.startswith(".pi/")}, PI_TARGETS)
 
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_pi_auto_is_opt_in_and_preserves_cli_network_settings(self):
+        files = self.chezmoi("managed", "--include=files").splitlines()
+        self.assertEqual({f for f in files if f.startswith(".paseo/")}, PASEO_TARGETS)
+        target = self.home / ".paseo/config.json"
+        target.parent.mkdir(exist_ok=True)
+        existing = {"daemon": {"listen": "127.0.0.1:6767"}, "agents": {"providers": {"pi": {"enabled": True}}}}
+        target.write_text(json.dumps(existing))
+        result = json.loads(self.chezmoi("cat", str(target)))
+        auto = result["agents"]["providers"].pop("pi-auto")
+        self.assertEqual(auto["extends"], "pi")
+        self.assertEqual(auto["command"], ["pi", "--auto-approve"])
+        self.assertEqual(result, existing)
+        packages = json.loads(self.chezmoi("cat", str(self.home / ".pi/agent/settings.json")))["packages"]
+        self.assertIn("npm:@gotgenes/pi-permission-system@latest", packages)
+        self.assertNotIn("npm:@aliou/pi-guardrails@latest", packages)
+
     def test_cli_never_manages_desktop_secrets_or_ssh(self):
         files = self.chezmoi("managed", "--include=files").splitlines()
         allowed = (
@@ -63,7 +88,7 @@ class CliProfileTests(unittest.TestCase):
         )
         self.assertTrue(files)
         self.assertEqual(
-            [path for path in files if path not in PI_TARGETS and not path.startswith(allowed)],
+            [path for path in files if path not in (PI_TARGETS | PASEO_TARGETS) and not path.startswith(allowed)],
             [],
         )
         self.assertNotIn(".config/nvim/.claude/settings.local.json", files)
