@@ -2,11 +2,19 @@
 # This list is authoritative: packages installed with `pi install` are dropped unless added here.
 jq -s '
   (.[0] // {})
+  | .defaultThinkingLevel = "high"
+  | .defaultTools = ["+grep", "+find", "+ls"]
   | .packages = [
 {{- if stat (joinPath .chezmoi.homeDir "Documents/GitHub/nvpix/nv-web-search") }}
       "../../Documents/GitHub/nvpix/nv-web-search",
 {{- end }}
-      "npm:@tintinweb/pi-subagents@latest",
+{{- if stat (joinPath .chezmoi.homeDir "Documents/github/pi-investigation") }}
+      "../../Documents/github/pi-investigation",
+      "../../Documents/github/pi-investigation/extensions/tool-choice",
+{{- else }}
+      "git:github.com/samling/pi-investigation",
+{{- end }}
+      "npm:pi-subagents@latest",
       "npm:pi-catppuccin-tui@latest",
       "git:github.com/EveryInc/compound-engineering-plugin",
       "npm:@narumitw/pi-plan-mode@latest",
@@ -24,4 +32,18 @@ jq -s '
       "hostname", "model", "thinking", "shell_mode", "path", "git",
       "queue", "context_pct", "cost"
     ]
+  | .compaction = ((.compaction // {}) * {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "modelOverrides": {
+        "litellm/deepseek-v4.1-flash-1214": { "reserveTokens": 798576 },
+        "litellm/deepseek-v4.1-flash-1214-derisked": { "reserveTokens": 798576 },
+        "litellm/deepseek-v4.1-flash-1214-uncensored": { "reserveTokens": 274288 }
+      }
+    })
+  | .litellm = ((.litellm // {}) * {
+      "mcp": { "enabled": false },
+      "skills": { "enabled": false }
+    })
 '

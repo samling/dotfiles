@@ -1,0 +1,6 @@
+{
+  "mode": "skill",
+  "storage": "repo",
+  "checkpointTokens": 10000,
+  "enforceTokens": 24000
+}

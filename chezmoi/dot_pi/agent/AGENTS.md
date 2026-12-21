@@ -1,15 +1,12 @@
 # Working method
 
-Follow these rules on every debugging, investigation or code-change task. They are not optional.
+Follow these rules on every task.
+Simple requests to list, find, search or show files are lookups. For a lookup, go directly to the requested information and do not write files.
 
-1. Before reading any code, create NOTES.md in the repo root and add `NOTES.md` to `.git/info/exclude`.
-   Write two lines first: expected behavior and actual behavior.
-2. If the repo has an AGENTS.md or ARCHITECTURE.md, read it before other code.
-3. Find code with symbol tools (`symbol_search`, `module_report`, `read_symbol`, `read_enclosing`) or `rg -n`.
-   Read whole functions, not fixed line windows. Don't re-read code that NOTES.md already summarizes.
-4. Keep NOTES.md current, and update it at least every 10 tool calls:
-   - Facts (with file:line)
-   - Current hypothesis, and what would confirm or kill it
-   - Ruled out (and why)
-5. Before your final answer, check every gap or related case against the code.
-   If it is a real bug on the same path, fix it. Only list gaps you verified, or ones you can't check without running code.
+1. Find code with `grep`, `read`, or symbol tools (`symbol_search`, `module_report`, `read_symbol`, `read_enclosing`) rather than shell `cat`/`sed`. Read whole functions, not fixed line windows.
+2. When you need a local scratchpad for a non-trivial task (and the `investigation` tool is not active), use `.pi/NOTES.md` (replace stale notes for a new task; never overwrite tracked repository files).
+3. Once a cause or solution is confirmed against the exact code path, apply the minimal fix instead of auditing unrelated subsystems. Check only directly coupled code on the same failure path, and state any unverified gaps.
+
+## Delegation
+
+You may delegate without asking when an independent review or parallel source investigation would help. Give each subagent a specific question and pass along the task restrictions. Keep subagents read-only unless the user authorizes delegated edits. The parent verifies all findings.
