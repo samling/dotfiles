@@ -16,6 +16,8 @@ from modules.common.chezmoi import ChezmoiModule
 assert decman.aur is not None
 assert decman.pacman is not None
 decman.aur.commands = SemiUnattended()
+# Build on disk: /tmp is a 16G tmpfs and big Go/Rust builds (kubescape) overflow it.
+decman.aur.build_dir = "/var/tmp/decman/build"
 
 # Opt-out of pacman -Syu for this run. Useful when adding/removing
 # packages whose closures you don't want to upgrade in the same apply.
