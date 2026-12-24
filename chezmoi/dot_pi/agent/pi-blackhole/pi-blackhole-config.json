@@ -13,6 +13,6 @@
   "dropperInputMaxTokens": 48000,
   "model": {
     "provider": "litellm",
-    "id": "deepseek-v4.1-flash-lite-nothink"
+    "id": "deepseek-v4.1-flash-lite"
   }
 }
