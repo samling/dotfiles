@@ -1,0 +1,18 @@
+{
+  "compaction": "auto",
+  "compactionEngine": "blackhole",
+  "compactAfterTokens": 220000,
+  "memory": true,
+  "sessionFallback": false,
+  "statusBar": true,
+  "showWorkerNotifications": true,
+  "observeAfterTokens": 15000,
+  "reflectAfterTokens": 25000,
+  "observerChunkMaxTokens": 32000,
+  "reflectorInputMaxTokens": 48000,
+  "dropperInputMaxTokens": 48000,
+  "model": {
+    "provider": "litellm",
+    "id": "dory2.0-4b"
+  }
+}

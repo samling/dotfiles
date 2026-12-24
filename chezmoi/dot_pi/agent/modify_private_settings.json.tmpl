@@ -25,7 +25,8 @@ jq -s '
       "npm:@astrosheep/pi-incognito@latest",
       "npm:pi-powerline-footer@latest",
       "npm:pi-token-speed@latest",
-      "npm:pi-provider-litellm"
+      "npm:pi-provider-litellm",
+      "git:github.com/k0valik/pi-blackhole"
     ]
   | .extensions = ((.extensions // []) | map(select(. != "-builtin:mcp")))
   | if (.extensions | length) == 0 then del(.extensions) else . end
