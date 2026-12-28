@@ -5,7 +5,7 @@
 pkgname=umbriel-patched
 _pkgname=umbriel
 pkgver=1.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="A Wayland compositor designed for daily use (with local patches)"
 url="https://github.com/noctalia-dev/umbriel"
 arch=('x86_64')
@@ -19,6 +19,7 @@ depends=(
 	'lcms2'
 	'libdrm'
 	'libdisplay-info'
+	'libdisplay-info.so' # Let makepkg record the ABI so upgrades cannot silently break login.
 	'libei'
 	'libgcc'
 	'libglvnd'
