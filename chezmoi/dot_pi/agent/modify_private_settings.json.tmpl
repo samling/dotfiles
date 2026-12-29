@@ -5,9 +5,10 @@ jq -s '
   | .defaultThinkingLevel = "high"
   | .defaultTools = ["+grep", "+find", "+ls"]
   | .packages = [
-{{- if stat (joinPath .chezmoi.homeDir "Documents/GitHub/nvpix/nv-web-search") }}
-      "../../Documents/GitHub/nvpix/nv-web-search",
-{{- end }}
+      "npm:@juicesharp/rpiv-web-tools@latest",
+      "npm:@juicesharp/rpiv-ask-user-question@latest",
+      "npm:@juicesharp/rpiv-btw@latest",
+      "npm:@juicesharp/rpiv-todo@latest",
 {{- if stat (joinPath .chezmoi.homeDir "Documents/github/pi-investigation") }}
       "../../Documents/github/pi-investigation",
       "../../Documents/github/pi-investigation/extensions/tool-choice",
@@ -41,7 +42,11 @@ jq -s '
       "modelOverrides": {
         "litellm/deepseek-v4.1-flash-1214": { "reserveTokens": 798576 },
         "litellm/deepseek-v4.1-flash-1214-derisked": { "reserveTokens": 798576 },
-        "litellm/deepseek-v4.1-flash-1214-uncensored": { "reserveTokens": 274288 }
+        "litellm/deepseek-v4.1-flash-1214-uncensored": { "reserveTokens": 274288 },
+        "litellm/deepseek-v4.1-flash": { "reserveTokens": 848576 },
+        "litellm/deepseek-v4.1-flash-lite": { "reserveTokens": 848576 },
+        "litellm/deepseek-v4.1-flash-ultra": { "reserveTokens": 848576 },
+        "litellm/deepseek-v4.1-flash-weightless": { "reserveTokens": 848576 }
       }
     })
   | .litellm = ((.litellm // {}) * {

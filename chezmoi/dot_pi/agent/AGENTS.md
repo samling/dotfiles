@@ -9,4 +9,19 @@ Simple requests to list, find, search or show files are lookups. For a lookup, g
 
 ## Delegation
 
-You may delegate without asking when an independent review or parallel source investigation would help. Give each subagent a specific question and pass along the task restrictions. Keep subagents read-only unless the user authorizes delegated edits. The parent verifies all findings.
+Decide whether to delegate before you read code. You may delegate without asking.
+Delegation is the default for work beyond a quick lookup or small single-file change.
+
+Delegate:
+- Broad searches or "where is X handled / who calls Y" across files: launch a `scout`.
+- A change touching more than about three files, or a multi-step implementation: launch a `worker` with the goal.
+- Independent slices of work: one subagent each, launched in parallel.
+- A second opinion on a risky decision, or a fresh review of a non-trivial change: use `oracle` or `reviewer`.
+
+Do it yourself:
+- A lookup in one known file, or a one-line/small focused edit.
+- Follow-ups on work you already have in context.
+
+When delegating:
+- Subagents start fresh: give each the goal, the files or area it owns, constraints, and the report you want (findings with file:line, or change summary and checks run).
+- Keep subagents read-only unless the user authorizes delegated edits. Don't redo their work to verify it; read only the lines their report cites. The parent owns decisions, verification, and the final answer.

@@ -1,5 +1,8 @@
 {
   "contextInjection": {
     "retain": true
+  },
+  "widget": {
+    "visible": false
   }
 }
