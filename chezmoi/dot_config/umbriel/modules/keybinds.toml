@@ -8,7 +8,7 @@
 "Mod+Shift+Slash" = "cheatsheet-toggle"
 
 # Apps
-"Mod+Alt+C" = "spawn clipse-gui"
+"Mod+Alt+C" = "spawn stashd popup"
 "Mod+Return" = "spawn footclient"
 "Mod+Space" = "spawn noctalia msg panel-toggle launcher"
 # "Mod+E" = "spawn dolphin"

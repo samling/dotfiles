@@ -1,0 +1,14 @@
+{
+    "allowDuplicates": false,
+    "maxHistory": 500,
+    "deleteAfter": 0,
+    "excludedApps": [
+        "1Password",
+        "Bitwarden",
+        "KeePassXC",
+        "LastPass",
+        "Dashlane",
+        "Password Safe",
+        "Keychain Access"
+    ]
+}

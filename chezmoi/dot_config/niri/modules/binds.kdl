@@ -24,9 +24,7 @@ binds {
     // shows a list of important hotkeys.
     Mod+Shift+Slash { show-hotkey-overlay; }
 
-    // Show clipse-gui
-    Mod+Alt+C { spawn "clipse-gui"; }
-
+    Mod+Alt+C hotkey-overlay-title="Clipboard history" { spawn "stashd" "popup"; }
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+Return hotkey-overlay-title="Open a Terminal: foot" { spawn "footclient"; }

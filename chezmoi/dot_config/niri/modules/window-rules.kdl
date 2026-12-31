@@ -242,12 +242,8 @@ window-rule {
     default-column-width {}
 }
 
-// Open clipse-gui as floating by default.
 window-rule {
-    // This app-id regular expression will work for both:
-    // - host Firefox (app-id is "firefox")
-    // - Flatpak Firefox (app-id is "org.mozilla.firefox")
-    match app-id="clipse-gui"
+    match app-id="^stashd$"
     open-floating true
 }
 

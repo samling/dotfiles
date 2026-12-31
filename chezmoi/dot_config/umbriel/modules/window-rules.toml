@@ -160,7 +160,7 @@ default_focused = false
 default_floating_size = { width = 0.3, height = 0.1 }
 
 [[window_rule]]
-match.app_id = "clipse-gui"
+match.app_id = "stashd"
 default_floating = true
 
 #=== STATE BORDERS (last, so they win)

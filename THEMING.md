@@ -9,7 +9,7 @@ Package note: the configs in `gtk-3.0/settings.ini` and `gtk-4.0/settings.ini`
 reference `catppuccin-mocha-lavender-standard+default`. The AUR package installs
 each variant with a `+default` suffix (plus `+default-hdpi` / `+default-xhdpi`).
 Drop the suffix and GTK silently falls back to Adwaita. The symptom is GTK3 apps
-like Thunar and clipse-gui showing up in light mode while GTK4/libadwaita apps
+like Thunar showing up in light mode while GTK4/libadwaita apps
 look fine (those ignore `gtk-theme` entirely and just track `color-scheme`).
 
 ## One-time dconf settings

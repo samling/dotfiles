@@ -123,6 +123,18 @@ class HostCompositionTests(unittest.TestCase):
                 self.assertNotIn('fleet-osquery', host['packages'])
                 self.assertNotIn('fleet-osquery', host['aur_packages'])
 
+    def test_desktops_use_stashd_for_clipboard_history(self):
+        for host in (self.ada, self.titan, self.xen):
+            with self.subTest(modules=host['modules']):
+                self.assertIn('stashd', host['aur_packages'])
+                self.assertNotIn('clipse-gui', host['aur_packages'])
+                self.assertTrue({'wl-clipboard', 'wtype'} <= set(host['packages']))
+                self.assertIn('stashd.service', host['user_units'])
+                self.assertFalse({
+                    'clipse-watch-text.service', 'clipse-watch-image.service',
+                    'wl-paste-primary.service',
+                } & set(host['user_units']))
+
     def test_ada_omits_gaming_and_titan_only_services(self):
         packages = set(self.ada['packages']) | set(self.ada['aur_packages'])
         self.assertFalse({
