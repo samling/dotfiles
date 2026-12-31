@@ -9,12 +9,7 @@ jq -s '
       "npm:@juicesharp/rpiv-ask-user-question@latest",
       "npm:@juicesharp/rpiv-btw@latest",
       "npm:@juicesharp/rpiv-todo@latest",
-{{- if stat (joinPath .chezmoi.homeDir "Documents/github/pi-investigation") }}
-      "../../Documents/github/pi-investigation",
-      "../../Documents/github/pi-investigation/extensions/tool-choice",
-{{- else }}
       "git:github.com/samling/pi-investigation",
-{{- end }}
       "npm:pi-subagents@latest",
       "npm:pi-catppuccin-tui@latest",
       "git:github.com/EveryInc/compound-engineering-plugin",
@@ -24,9 +19,10 @@ jq -s '
       "npm:pi-background-tasks@latest",
       "npm:@plannotator/pi-extension@latest",
       "npm:@astrosheep/pi-incognito@latest",
-      "npm:pi-powerline-footer@latest",
       "npm:pi-token-speed@latest",
-      "npm:pi-provider-litellm"
+      "npm:pi-provider-litellm",
+      "npm:pi-tool-display",
+      "npm:pi-atelier"
     ]
   | .extensions = ((.extensions // []) | map(select(. != "-builtin:mcp")))
   | if (.extensions | length) == 0 then del(.extensions) else . end
